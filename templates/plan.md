@@ -19,7 +19,7 @@ Which parts of the project change and why.
 
 ## Checks
 
-| Criterion or preserved behavior | Command or manual steps |
+| Criterion or preserved behaviour | Command or manual steps |
 | --- | --- |
 | AC1 | |
 | AC2 | |

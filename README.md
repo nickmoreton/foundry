@@ -40,7 +40,7 @@ If Git hides the installed Claude skills, check the rule with `git check-ignore 
 
 Each feature has its own folder, such as `specs/001-export-donors/`. Approve the spec and then the plan before starting the build. Keep the spec folder with the project changes for review and commit.
 
-The build step uses the plan's baseline, works test-first, and asks an independent agent to verify the result. It repairs in-scope findings and requests a fresh review, up to three reviews total. If the host cannot delegate, run standalone verification in a fresh session, then return to the build with the report. Standalone verification also lets Codex review Claude's work or the reverse. The builder suggests logical commits and waits for authorization before creating them.
+The build step uses the plan's baseline, works test-first, and asks an independent agent to verify the result. It repairs in-scope findings and requests a fresh review, up to three reviews by default. You can authorise further rounds one at a time. If the host cannot delegate, run standalone verification in a fresh session, then return to the build with the report. Standalone verification also lets Codex review Claude's work or the reverse. The builder suggests logical commits and waits for authorization before creating them.
 
 Skip the workflow for small fixes, where writing a spec would take longer than the change.
 

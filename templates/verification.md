@@ -12,7 +12,7 @@ Candidate (HEAD and working-tree state, if available):
 
 ## Existing behaviour
 
-Checks for preserved behavior, with results and evidence.
+Checks for preserved behaviour, with results and evidence.
 
 ## Test suite and linters
 

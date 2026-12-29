@@ -14,12 +14,12 @@ Describe the outcome from the user's point of view.
 
 ## Acceptance criteria
 
-- **AC1:** When [situation], [observable behavior].
+- **AC1:** When [situation], [observable behaviour].
 - **AC2:**
 
 ## What must stay the same
 
-- Existing behavior and who relies on it.
+- Existing behaviour and who relies on it.
 
 ## Out of scope
 
