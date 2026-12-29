@@ -385,8 +385,31 @@ class InstallTests(unittest.TestCase):
         )
         approved_spec = spec.replace("Status: draft", "Status: approved")
         approved_plan = plan.replace("Status: draft", "Status: approved")
+        dated_spec = approved_spec.replace("Approval date:", "Approval date: 2026-12-28")
+        dated_plan = approved_plan.replace("Approval date:", "Approval date: 2026-12-29")
         cases = (
             ("approved", approved_spec, approved_plan, ()),
+            ("ordered dates", dated_spec, dated_plan, ()),
+            ("same date", dated_spec, dated_plan.replace("12-29", "12-28"), ()),
+            ("older undated plan", dated_spec, approved_plan, ()),
+            (
+                "spec approved later",
+                dated_spec.replace("12-28", "12-30"),
+                dated_plan,
+                ("plan.md:", "after the plan", "obtain plan approval again"),
+            ),
+            (
+                "invalid date",
+                dated_spec.replace("12-28", "02-30"),
+                dated_plan,
+                ("spec.md:", "expected Approval date in YYYY-MM-DD format"),
+            ),
+            (
+                "duplicate date",
+                dated_spec,
+                dated_plan.replace("Approval date:", "Approval date:\nApproval date:"),
+                ("plan.md:", "expected at most one Approval date"),
+            ),
             ("draft spec", spec, approved_plan, ("spec.md:", "found 'draft'")),
             ("draft plan", approved_spec, plan, ("plan.md:", "found 'draft'")),
             ("draft pair", spec, plan, ("spec.md:", "plan.md:")),
@@ -442,6 +465,65 @@ class InstallTests(unittest.TestCase):
             ".foundry/check_approvals.py",
             json.loads((self.project / install.MANIFEST).read_text()),
         )
+
+    def test_installed_candidate_tracks_git_changes_without_review_bookkeeping(self):
+        self.git("init")
+        previous = install.files_to_install(install.SKILL_FOLDERS)
+        del previous[Path(".foundry/candidate.py")]
+        with patch.object(install, "files_to_install", return_value=previous):
+            self.assertEqual(self.install()[0], 0)
+        self.assertEqual(self.install()[0], 0)
+        self.assertIn(
+            ".foundry/candidate.py",
+            json.loads((self.project / install.MANIFEST).read_text()),
+        )
+        feature = Path("specs/a4f8-feature with spaces")
+        (self.project / feature).mkdir(parents=True)
+        plan = feature / "plan.md"
+        report = feature / "verification.md"
+        implementation = self.project / "app.py"
+        implementation.write_text("original\n", encoding="utf-8")
+        (self.project / plan).write_text("original plan\n", encoding="utf-8")
+        self.git("add", ".")
+        self.git("add", "-f", str(plan))
+        self.git("commit", "-m", "baseline")
+
+        def candidate():
+            result = subprocess.run(
+                [sys.executable, ".foundry/candidate.py", str(feature)],
+                cwd=self.project,
+                capture_output=True,
+                check=True,
+                text=True,
+            )
+            self.assertRegex(result.stdout, r"^[a-f0-9]{40,64} [a-f0-9]{64}\n$")
+            return result.stdout
+
+        original = candidate()
+        (self.project / plan).write_text("pending round\n", encoding="utf-8")
+        (self.project / report).write_text("review report\n", encoding="utf-8")
+        self.git("add", "-f", str(plan))
+        self.assertEqual(candidate(), original)
+
+        implementation.write_text("new implementation\n", encoding="utf-8")
+        unstaged = candidate()
+        self.assertNotEqual(unstaged, original)
+        self.git("add", "--", "app.py")
+        staged = candidate()
+        self.assertNotEqual(staged, unstaged)
+        implementation.write_text("original\n", encoding="utf-8")
+        self.assertNotEqual(candidate(), original)
+
+        untracked = self.project / "new file.bin"
+        untracked.write_bytes(b"\0\x01")
+        first = candidate()
+        untracked.write_bytes(b"\0\x02")
+        second = candidate()
+        self.assertNotEqual(first, second)
+        untracked.rename(self.project / "renamed file.bin")
+        self.assertNotEqual(candidate(), second)
+        self.git("commit", "-m", "another candidate")
+        self.assertNotEqual(candidate().split()[0], original.split()[0])
 
 
 if __name__ == "__main__":
