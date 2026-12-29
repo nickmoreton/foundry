@@ -53,10 +53,12 @@ Use the [contributing workflow](AGENTS.md#contributing-workflow) to submit Found
 - `adapters/` tells each agent where to find the workflow. Claude Code and Codex share the files in `adapters/skills/`. Keep instructions about the steps out of here.
 - `scripts/install.py` copies everything into a project.
 
-After a change, run the tests and install it again in each project:
+Use [uv](https://docs.astral.sh/uv/getting-started/installation/) to manage the development environment. Run `uv sync --locked` from this folder to set up `.venv` with Python 3.11.
+
+After a change, run the tests before reinstalling Foundry in a project.
 
 ```sh
-python3 -m unittest discover tests
+uv run --locked python -m unittest discover tests
 ```
 
 The approval steps are instructions, and nothing yet stops an agent from ignoring them.

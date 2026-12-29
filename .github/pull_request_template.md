@@ -4,4 +4,4 @@
 
 ## Testing
 
-<!-- Report the checks you ran and their results, including `python3 -m unittest discover tests`. -->
+<!-- Report the checks you ran and their results, including `uv run --locked python -m unittest discover tests`. -->
