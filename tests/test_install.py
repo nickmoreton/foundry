@@ -36,9 +36,30 @@ class InstallTests(unittest.TestCase):
             self.assertTrue((self.project / path).is_file(), path)
         section = (install.ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8")
         self.assertEqual((self.project / "AGENTS.md").read_text(encoding="utf-8"), section)
+        self.assertEqual((self.project / ".gitignore").read_bytes(), b"/specs/\n")
         code, output = self.install()
         self.assertEqual(code, 0)
         self.assertNotIn("wrote", output)
+
+    def test_update_ignores_only_root_specs_and_preserves_existing_rules(self):
+        self.git("init")
+        self.install()
+        ignore_file = self.project / ".gitignore"
+        ignore_file.write_bytes(b"# Project rules\r\n/build/")
+
+        self.assertEqual(self.install()[0], 0)
+        self.assertEqual(ignore_file.read_bytes(), b"# Project rules\r\n/build/\r\n/specs/\r\n")
+        self.git("check-ignore", "--", "specs/001-feature/spec.md")
+        result = subprocess.run(
+            ["git", "-C", self.project, "check-ignore", "--", "src/specs/grammar.md"],
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assertEqual(ignore_file.read_bytes().count(b"/specs/"), 1)
 
     def test_appends_to_existing_agents_file_with_uncommitted_edits(self):
         agents_file = self.project / "AGENTS.md"

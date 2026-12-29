@@ -81,6 +81,29 @@ def install_agents_section(project):
     print("appended Foundry section to AGENTS.md")
 
 
+def install_specs_ignore(project):
+    """Ignore local Foundry documents while preserving existing ignore rules."""
+    target = project / ".gitignore"
+    rule = b"/specs/"
+    try:
+        existing = target.read_bytes()
+    except FileNotFoundError:
+        with target.open("xb") as stream:
+            stream.write(rule + b"\n")
+        print("wrote .gitignore")
+        return
+
+    if any(line.rstrip(b" ") == rule for line in existing.splitlines()):
+        return
+
+    first_line = existing.partition(b"\n")[0]
+    newline = b"\r\n" if first_line.endswith(b"\r") else b"\n"
+    separator = newline if existing and not existing.endswith(newline) else b""
+    with target.open("ab") as stream:
+        stream.write(separator + rule + newline)
+    print("appended /specs/ to .gitignore")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Install or update Foundry in a project.")
     parser.add_argument("project", type=Path)
@@ -130,6 +153,15 @@ def main(argv=None):
     except OSError as error:
         print(
             f"Could not install the Foundry section in {project / 'AGENTS.md'} ({error})",
+            file=sys.stderr,
+        )
+        return 1
+
+    try:
+        install_specs_ignore(project)
+    except OSError as error:
+        print(
+            f"Could not add the /specs/ rule to {project / '.gitignore'} ({error})",
             file=sys.stderr,
         )
         return 1
