@@ -4,7 +4,7 @@ A small spec-driven workflow for coding agents. You approve the spec and plan, t
 
 ## Install it in a project
 
-You need Python 3 and Git. From this folder, run:
+You need Python 3.11 or later and Git. From this folder, run:
 
 ```sh
 python3 scripts/install.py /path/to/project
