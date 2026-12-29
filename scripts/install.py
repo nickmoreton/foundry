@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Install or update the Foundry workflow in a project.
 
 Usage: python3 scripts/install.py /path/to/project [--agent claude|codex] [--force]
@@ -46,10 +45,12 @@ def is_committed(project, path):
     tracked = subprocess.run(
         ["git", "-C", project, "ls-files", "--error-unmatch", "--", path],
         capture_output=True,
+        check=False,
     )
     unchanged = subprocess.run(
         ["git", "-C", project, "diff", "--quiet", "HEAD", "--", path],
         capture_output=True,
+        check=False,
     )
     return tracked.returncode == 0 and unchanged.returncode == 0
 

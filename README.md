@@ -55,9 +55,10 @@ Use the [contributing workflow](AGENTS.md#contributing-workflow) to submit Found
 
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/) to manage the development environment. Run `uv sync --locked` from this folder to set up `.venv` with Python 3.11.
 
-After a change, run the tests before reinstalling Foundry in a project.
+Run Ruff and the unit tests from this folder before reinstalling Foundry in a project.
 
 ```sh
+uv run --locked ruff check .
 uv run --locked python -m unittest discover tests
 ```
 
