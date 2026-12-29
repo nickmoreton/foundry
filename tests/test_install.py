@@ -1,15 +1,25 @@
 import contextlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import install
+
+
+class RepositoryTests(unittest.TestCase):
+    def test_version_matches_pyproject(self):
+        version = (install.ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        with (install.ROOT / "pyproject.toml").open("rb") as pyproject:
+            project_version = tomllib.load(pyproject)["project"]["version"]
+        self.assertEqual(version, project_version, "VERSION must match pyproject.toml")
 
 
 class InstallTests(unittest.TestCase):
@@ -353,10 +363,17 @@ class InstallTests(unittest.TestCase):
             self.assertIn("allow_implicit_invocation: false", policy.read_text())
 
     def test_skills_point_at_files_that_exist(self):
-        self.install()
-        for skill in self.project.glob(".*/skills/*/SKILL.md"):
-            step = skill.read_text().split("`")[1]
-            self.assertTrue((self.project / step).is_file(), step)
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        for skill in self.project.glob(".*/skills/foundry-*/SKILL.md"):
+            with self.subTest(skill=skill.relative_to(self.project)):
+                steps = re.findall(
+                    r"\.foundry/workflow/[\w.-]+\.md\b",
+                    skill.read_text(encoding="utf-8"),
+                )
+                self.assertTrue(steps, "Skill must reference a Foundry workflow file")
+                for step in steps:
+                    self.assertTrue((self.project / step).is_file(), step)
 
 
 if __name__ == "__main__":
