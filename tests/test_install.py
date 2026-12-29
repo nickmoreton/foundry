@@ -5,21 +5,12 @@ import re
 import subprocess
 import sys
 import tempfile
-import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import install
-
-
-class RepositoryTests(unittest.TestCase):
-    def test_version_matches_pyproject(self):
-        version = (install.ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        with (install.ROOT / "pyproject.toml").open("rb") as pyproject:
-            project_version = tomllib.load(pyproject)["project"]["version"]
-        self.assertEqual(version, project_version, "VERSION must match pyproject.toml")
 
 
 class InstallTests(unittest.TestCase):
@@ -56,6 +47,10 @@ class InstallTests(unittest.TestCase):
         files = install.files_to_install(install.SKILL_FOLDERS)
         for path in files:
             self.assertTrue((self.project / path).is_file(), path)
+        self.assertEqual(
+            (self.project / ".foundry/VERSION").read_bytes(),
+            (install.ROOT / "VERSION").read_bytes(),
+        )
         manifest = self.project / install.MANIFEST
         self.assertEqual(json.loads(manifest.read_text()), sorted(p.as_posix() for p in files))
         self.assertEqual((self.project / "AGENTS.md").read_bytes(), self.marked_agents_section())

@@ -2,19 +2,9 @@ version = 1
 revision = 5
 requires-python = ">=3.11"
 
-[[package]]
-name = "foundry"
-version = "0.3.0"
-source = { virtual = "." }
+[manifest]
 
-[package.dev-dependencies]
-dev = [
-    { name = "ruff" },
-]
-
-[package.metadata]
-
-[package.metadata.requires-dev]
+[manifest.dependency-groups]
 dev = [{ name = "ruff", specifier = ">=0.17.8" }]
 
 [[package]]
