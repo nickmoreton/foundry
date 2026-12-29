@@ -6,6 +6,8 @@ Usage: python3 scripts/install.py /path/to/project [--agent claude|codex] [--for
 import argparse
 import hashlib
 import json
+import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -15,6 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = Path(".foundry/manifest.json")
 # The paths and contents shipped by the pre-manifest Foundry snapshots.
 LEGACY_INSTALLS = ROOT / "scripts/legacy-installs.json"
+AGENTS_SECTION_START = b"<!-- Foundry workflow start -->"
+AGENTS_SECTION_END = b"<!-- Foundry workflow end -->"
 
 # Where Claude Code and Codex look for skills in a project.
 SKILL_FOLDERS = {"claude": Path(".claude/skills"), "codex": Path(".agents/skills")}
@@ -132,9 +136,24 @@ def is_committed(project, path):
     return tracked.returncode == 0 and unchanged.returncode == 0
 
 
+def legacy_agents_section_end(lines, start):
+    """Return the end of an unchanged section shipped before markers were added."""
+    legacy = (ROOT / "scripts/legacy-agents-section.md").read_bytes().splitlines()
+    end = start + len(legacy)
+    if lines[start:end] != legacy:
+        return None
+
+    # Extra text before the next peer or parent heading is part of the old section.
+    following = next((line for line in lines[end:] if line.strip()), b"")
+    if not following or re.match(rb" {0,3}#{1,2}(?:[ \t]|$)", following):
+        return end
+    return None
+
+
 def install_agents_section(project):
-    """Add the Foundry section while preserving the project's existing rules."""
-    section = (ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8").encode("utf-8")
+    """Install or refresh the Foundry block while preserving project rules."""
+    body = (ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8").rstrip("\n").encode("utf-8")
+    section = b"\n".join((AGENTS_SECTION_START, body, AGENTS_SECTION_END, b""))
     target = project / "AGENTS.md"
     try:
         existing = target.read_bytes()
@@ -144,18 +163,61 @@ def install_agents_section(project):
         print("wrote AGENTS.md")
         return
 
-    if any(line.rstrip() == b"## Foundry workflow" for line in existing.splitlines()):
-        return
-
     first_line = existing.partition(b"\n")[0]
     newline = b"\r\n" if first_line.endswith(b"\r") else b"\n"
-    separator = b""
-    if existing and not existing.endswith(newline * 2):
-        separator = newline if existing.endswith(newline) else newline * 2
+    section = section.replace(b"\n", newline)
+    raw_lines = existing.splitlines(keepends=True)
+    lines = existing.splitlines()
+    starts = [index for index, line in enumerate(lines) if line.rstrip() == AGENTS_SECTION_START]
+    ends = [index for index, line in enumerate(lines) if line.rstrip() == AGENTS_SECTION_END]
+    if starts or ends:
+        if len(starts) != 1 or len(ends) != 1 or starts[0] >= ends[0]:
+            print(
+                "Skipped the Foundry section in AGENTS.md because its markers are invalid. "
+                "Use one start marker followed by one end marker.",
+                file=sys.stderr,
+            )
+            return
+        start, end = starts[0], ends[0] + 1
+        action = "updated"
+    else:
+        headings = [
+            index for index, line in enumerate(lines) if line.rstrip() == b"## Foundry workflow"
+        ]
+        if not headings:
+            separator = b""
+            if existing and not existing.endswith(newline * 2):
+                separator = newline if existing.endswith(newline) else newline * 2
+            with target.open("ab") as stream:
+                stream.write(separator + section)
+            print("appended Foundry section to AGENTS.md")
+            return
 
-    with target.open("ab") as stream:
-        stream.write(separator + section.replace(b"\n", newline))
-    print("appended Foundry section to AGENTS.md")
+        start = headings[0]
+        end = legacy_agents_section_end(lines, start) if len(headings) == 1 else None
+        if end is None:
+            print(
+                "Skipped the legacy Foundry section in AGENTS.md because it differs from the "
+                "old template. Move any project rules out of the section, then wrap the "
+                f"Foundry section in {AGENTS_SECTION_START.decode()} and "
+                f"{AGENTS_SECTION_END.decode()} on separate lines to enable updates.",
+                file=sys.stderr,
+            )
+            return
+        action = "migrated"
+
+    if not raw_lines[end - 1].endswith(b"\n"):
+        section = section.removesuffix(newline)
+    if section == b"".join(raw_lines[start:end]):
+        return
+    updated = b"".join(raw_lines[:start]) + section + b"".join(raw_lines[end:])
+    destination = target.resolve(strict=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
+        temporary = Path(folder) / destination.name
+        temporary.write_bytes(updated)
+        temporary.chmod(stat.S_IMODE(destination.stat().st_mode))
+        temporary.replace(destination)
+    print(f"{action} Foundry section in AGENTS.md")
 
 
 def install_specs_ignore(project):

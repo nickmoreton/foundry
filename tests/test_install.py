@@ -32,6 +32,15 @@ class InstallTests(unittest.TestCase):
             code = install.main([str(self.project), *args])
         return code, out.getvalue()
 
+    def marked_agents_section(self, newline=b"\n"):
+        body = (install.ROOT / "adapters/AGENTS.md").read_bytes().splitlines()
+        return newline.join([
+            b"<!-- Foundry workflow start -->",
+            *body,
+            b"<!-- Foundry workflow end -->",
+            b"",
+        ])
+
     def test_installs_every_file_and_can_be_repeated(self):
         self.assertEqual(self.install()[0], 0)
         files = install.files_to_install(install.SKILL_FOLDERS)
@@ -39,8 +48,7 @@ class InstallTests(unittest.TestCase):
             self.assertTrue((self.project / path).is_file(), path)
         manifest = self.project / install.MANIFEST
         self.assertEqual(json.loads(manifest.read_text()), sorted(p.as_posix() for p in files))
-        section = (install.ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8")
-        self.assertEqual((self.project / "AGENTS.md").read_text(encoding="utf-8"), section)
+        self.assertEqual((self.project / "AGENTS.md").read_bytes(), self.marked_agents_section())
         self.assertEqual((self.project / ".gitignore").read_bytes(), b"/specs/\n")
         code, output = self.install()
         self.assertEqual(code, 0)
@@ -78,13 +86,68 @@ class InstallTests(unittest.TestCase):
         code, output = self.install()
         self.assertEqual(code, 0, output)
         self.assertIn("appended Foundry section to AGENTS.md", output)
-        section = (install.ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8")
-        expected = existing + b"\r\n\r\n" + section.replace("\n", "\r\n").encode("utf-8")
+        expected = existing + b"\r\n\r\n" + self.marked_agents_section(b"\r\n")
         self.assertEqual(agents_file.read_bytes(), expected)
 
         code, output = self.install()
         self.assertEqual(code, 0, output)
         self.assertEqual(agents_file.read_bytes(), expected)
+
+    def test_refreshes_marked_section_and_preserves_project_rules(self):
+        agents_file = self.project / "AGENTS.md"
+        before = b"# Project rules\r\n\r\n"
+        after = b"\r\n## More project rules\r\n\r\nKeep this line."
+        agents_file.write_bytes(before + (
+            b"<!-- Foundry workflow start -->\r\n"
+            b"## Foundry workflow\r\n\r\nOld instructions.\r\n"
+            b"<!-- Foundry workflow end -->\r\n"
+        ) + after)
+
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assertIn("updated Foundry section in AGENTS.md", output)
+        self.assertEqual(agents_file.read_bytes(), before + self.marked_agents_section(b"\r\n") + after)
+
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("updated Foundry section", output)
+
+    def test_migrates_unchanged_legacy_section(self):
+        agents_file = self.project / "AGENTS.md"
+        legacy = (install.ROOT / "scripts/legacy-agents-section.md").read_bytes()
+        before = b"# Project rules\r\n\r\n"
+        after = b"\r\n## More project rules\r\n\r\nKeep this line."
+        agents_file.write_bytes(before + legacy.replace(b"\n", b"\r\n") + after)
+
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assertIn("migrated Foundry section in AGENTS.md", output)
+        self.assertEqual(agents_file.read_bytes(), before + self.marked_agents_section(b"\r\n") + after)
+
+    def test_leaves_edited_legacy_section_alone(self):
+        agents_file = self.project / "AGENTS.md"
+        legacy = (install.ROOT / "scripts/legacy-agents-section.md").read_bytes()
+        for edited in (
+            legacy.replace(b"agree what to build", b"agree how to review requirements"),
+            legacy + b"\n### Project rules for Foundry\n\nKeep this line.\n",
+        ):
+            with self.subTest(edited=edited):
+                agents_file.write_bytes(edited)
+                code, output = self.install("--force")
+                self.assertEqual(code, 0, output)
+                self.assertIn("Skipped the legacy Foundry section in AGENTS.md", output)
+                self.assertIn("on separate lines to enable updates", output)
+                self.assertEqual(agents_file.read_bytes(), edited)
+
+    def test_leaves_incomplete_marker_pair_alone(self):
+        agents_file = self.project / "AGENTS.md"
+        existing = b"# Project rules\n\n<!-- Foundry workflow start -->\nProject notes.\n"
+        agents_file.write_bytes(existing)
+
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assertIn("its markers are invalid", output)
+        self.assertEqual(agents_file.read_bytes(), existing)
 
     def test_reports_when_agents_file_cannot_be_updated(self):
         agents_file = self.project / "AGENTS.md"

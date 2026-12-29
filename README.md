@@ -27,7 +27,7 @@ It adds:
 - `.foundry/`: the workflow, templates, version number and `manifest.json`
 - `.claude/skills/foundry-*`: the Claude Code commands
 - `.agents/skills/foundry-*`: the Codex skills
-- `AGENTS.md`: a section for other agents. The installer appends the section to existing project rules and skips it if the section is already present.
+- `AGENTS.md`: a section for other agents. The installer updates the text between the Foundry markers and preserves project rules outside them. It adds markers automatically when an older section matches the original template. If you edited an unmarked section, the installer leaves it in place and prints instructions for migrating it.
 - `.gitignore`: a `/specs/` rule for local Foundry documents. The installer adds it on install or update and preserves existing rules. Git continues to track any specs already committed.
 
 If Git hides the installed Claude skills, check the rule with `git check-ignore -v -- .claude/skills/foundry-build/SKILL.md`. To include the installed skill files despite that rule, inspect them and explicitly stage just those directories with `git add -f -- .claude/skills/foundry-*`.
