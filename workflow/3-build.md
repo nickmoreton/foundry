@@ -7,6 +7,7 @@ This workflow governs approval, review and handoff. Use project instructions and
 
 ## Before editing
 
+- Select the feature using the Feature folder guidance in `.foundry/workflow/1-spec.md`.
 - Confirm that both documents are approved. **Pause if either approval is missing.**
 - Read the project instructions and the team skills listed in the plan.
 - Confirm the feature and target branches from the plan. Work on the feature branch. Use the Feature branch guidance in `.foundry/workflow/1-spec.md` to check any switch or establish missing branch details in an older plan. Pause and ask if the branches cannot be safely established.
@@ -14,7 +15,7 @@ This workflow governs approval, review and handoff. Use project instructions and
 
 ## Implement and test
 
-1. Work through unticked tasks in order. For new behaviour or fixes, run a test that fails for the expected reason, make the change, and rerun the test and related checks.
+1. Work through unticked implementation tasks in order. For new behaviour or fixes, run a test that fails for the expected reason, make the change, and rerun the test and related checks. Take up review repairs under **Review and repair** after checking the review limit.
 2. Run any planned manual check and record its result. Tick each task when its checks pass.
 3. Run the agreed suite and linters before review.
 
@@ -26,28 +27,37 @@ This workflow governs approval, review and handoff. Use project instructions and
 
 ## Review and repair
 
-Independent verification is part of the approved build. Count the initial review and all follow-ups, including standalone reviews in the same build.
+Independent verification is part of the approved build. Track delegated and standalone reviews in the same **Review and repairs** table in the plan.
 
-### Resume and check the review limit
+### Resume a review
 
-- On resume, use the latest round recorded in the plan or report. Reuse a report only if it covers the current candidate.
-- After reviewing the current candidate, end the loop if the report is clean or no actionable fix remains. Record a disposition for each baseline failure or unavailable check. Never mark an unchecked criterion as passed.
-- **After review three, pause before further repairs or reviews.** Report any remaining findings. The developer can explicitly authorise one more repair and review round at a time. Record each extension in the plan.
+1. Read the table and `verification.md` before continuing review or repair work. If an older plan has no table, add one from the template, transfer any recorded rounds and approvals, and keep the original notes.
+2. Log any newer report under its recorded round and candidate, even if the candidate has changed. Count each completed round once. If the records disagree or the next round is unclear, ask the developer before proceeding.
+3. Use a report's results for the current candidate only if the report covers it. End the review loop if a current report has no actionable findings. Record a disposition for each baseline failure or unavailable check. Never mark an unchecked criterion as passed.
+4. Resume an existing pending round. Otherwise, choose the round after the last completed one, or round 1 for the first review.
 
-### Request an independent review
+### Check the review limit
 
-1. Check the review limit before requesting another review. Start an independent agent in a fresh context. Give it the workspace, spec path, next review number (1 for a new build), and `.foundry/workflow/4-verify.md`.
-2. The reviewer reads the plan for skills and baseline evidence. Keep builder verdicts out of the handoff.
-
-### If delegation is unavailable
-
-**Pause for standalone verification.** Give the developer the feature path, review number, and standalone verify command for a fresh session. Resume after that session produces a report for the current implementation. The developer can also invoke standalone verification directly.
+- For rounds 1 to 3, add a row if needed, set **Result** to `pending`, and use a dash in **Extension authorised**.
+- **Beyond round 3, pause unless the next round has explicit authorisation.** Report outstanding findings. The developer can authorise one more repair and review round at a time. Fill in the pending row's **Extension authorised** cell before starting repairs or requesting review.
 
 ### Repair findings
 
-1. Check the review limit before making repairs. Add a repair task to the plan for each in-scope actionable finding.
-2. Fix the findings test-first where applicable. Preserve the round and repair outcome in the plan before the report is replaced.
-3. Request a fresh review of the repaired candidate.
+1. Add a repair task in the plan for each in-scope actionable finding and resume any unfinished repair tasks.
+2. Apply fixes test-first where applicable. Record repair outcomes against the round that raised the findings.
+
+### Request an independent review
+
+1. Record the candidate using the guidance in `.foundry/workflow/4-verify.md`.
+2. Start an independent agent in a fresh context. Give it the workspace, spec path, pending round number, and the verify step. The reviewer reads the plan for skills and baseline evidence. Keep builder verdicts out of the handoff.
+
+### If delegation is unavailable
+
+**Pause for standalone verification.** Give the developer the feature path, pending round number, and standalone verify command for a fresh session. Resume the same pending round when the report arrives.
+
+### Record the report
+
+Update the round's row with the reported candidate, result summary, and findings before the report can be replaced. Return to **Resume a review** to decide whether another round is needed.
 
 ## Handoff
 

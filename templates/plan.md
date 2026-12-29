@@ -36,4 +36,5 @@ Commands, results, and any existing failures or setup limitations.
 
 ## Review and repairs
 
-Record rounds, findings addressed, and outstanding items.
+| Round | Candidate | Result | Findings and repairs | Extension authorised |
+| --- | --- | --- | --- | --- |

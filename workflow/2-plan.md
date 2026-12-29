@@ -3,7 +3,7 @@
 Input: an approved `spec.md`.
 Output: an approved `plan.md` beside it.
 
-1. Check that the spec status is `approved`. If approval is missing, pause for it.
+1. Select the feature using the Feature folder guidance in `.foundry/workflow/1-spec.md`. Check that the spec status is `approved`. If approval is missing, pause for it.
 2. Confirm the feature and target branches using the Feature branch guidance in `.foundry/workflow/1-spec.md`. Continue on the feature branch. Inspect the affected code and project instructions. Identify installed team skills that apply and list their paths and applicable conventions in the plan.
 3. Run the relevant existing tests and linters before proposing the plan. Record commands and results. Distinguish existing failures, missing setup, and checks that could not run. Surface these limitations before approval.
 4. Fill in `.foundry/templates/plan.md` and record both branch names. Order testable tasks and map each criterion and preserved behaviour to a task and a check. Prefer automated checks and explain when a manual check fits. Record the commands and any setup needed. If the project has no test setup, make it the first task.

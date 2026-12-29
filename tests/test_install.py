@@ -254,15 +254,13 @@ class InstallTests(unittest.TestCase):
         manifest.unlink()
         (self.project / ".foundry/VERSION").write_text("0.3.0\n")
         removed = [
-            ".foundry/workflow/4-verify.md",
-            ".foundry/templates/verification.md",
-            ".claude/skills/foundry-verify/SKILL.md",
-            ".agents/skills/foundry-verify/SKILL.md",
+            ".agents/skills/foundry-build/agents/openai.yaml",
             ".agents/skills/foundry-verify/agents/openai.yaml",
         ]
-        obsolete_template = self.project / removed[1]
-        contents = obsolete_template.read_bytes().replace(b"\r\n", b"\n")
-        obsolete_template.write_bytes(contents.replace(b"\n", b"\r\n"))
+        # These are the bytes shipped in the pre-manifest 0.3.0 snapshot.
+        contents = b"policy:\n  allow_implicit_invocation: false\n"
+        (self.project / removed[0]).write_bytes(contents)
+        (self.project / removed[1]).write_bytes(contents.replace(b"\n", b"\r\n"))
         unknown = self.project / ".foundry/templates/local.md"
         unknown.write_bytes(contents)
         customized = self.project / ".foundry/templates/spec.md"

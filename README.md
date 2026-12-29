@@ -37,13 +37,13 @@ If Git hides the installed Claude skills, check the rule with `git check-ignore 
 | Step | Claude Code | Codex | Other agents | Result |
 | --- | --- | --- | --- | --- |
 | Spec | `/foundry-spec what you want` | `$foundry-spec what you want` | "Do the Foundry spec step for..." | `spec.md` |
-| Plan | `/foundry-plan 001` | `$foundry-plan 001` | "Do the Foundry plan step for 001" | `plan.md` |
-| Build and review | `/foundry-build 001` | `$foundry-build 001` | "Do the Foundry build step for 001" | Code, tests and `verification.md` |
-| Standalone verification | `/foundry-verify 001` | `$foundry-verify 001` | "Do the Foundry verify step for 001" | `verification.md` |
+| Plan | `/foundry-plan <feature-id>` | `$foundry-plan <feature-id>` | "Do the Foundry plan step for this feature" | `plan.md` |
+| Build and review | `/foundry-build <feature-id>` | `$foundry-build <feature-id>` | "Do the Foundry build step for this feature" | Code, tests and `verification.md` |
+| Standalone verification | `/foundry-verify <feature-id>` | `$foundry-verify <feature-id>` | "Do the Foundry verify step for this feature" | `verification.md` |
 
-Each feature starts on its own branch and has its own local folder, such as `specs/001-export-donors/`. Foundry follows the project's branching rules. By default it branches from the repository's default branch and names the feature branch after the numbered spec folder. Approve the spec and then the plan before starting the build. Keep the spec folder in the local workspace until the pull request is published. To resume from another checkout, copy the feature folder there.
+Each feature starts on its own branch and has its own local folder, such as `specs/a4f8c2e95b71d603-export-donors/`. Pass its ID, folder name, or folder path to later steps. Existing numbered folders still work with IDs such as `001`. Foundry follows the project's branching rules. By default it branches from the repository's default branch and names the feature branch after the spec folder. Approve the spec and then the plan before starting the build. Keep the spec folder in the local workspace until the pull request is published. To resume from another checkout, copy the feature folder there.
 
-The build step uses the plan's baseline, works test-first, and asks an independent agent to verify the result. It repairs in-scope findings and requests a fresh review, up to three reviews by default. You can authorise further rounds one at a time. If the host cannot delegate, run standalone verification in a fresh session, then return to the build with the report. Standalone verification also lets Codex review Claude's work or the reverse.
+The build step uses the plan's baseline, works test-first, and asks an independent agent to verify the result. It repairs in-scope findings and requests a fresh review, up to three reviews by default. You can authorise further rounds one at a time. The plan's **Review and repairs** table records each round and any extension so the build can resume. If the host cannot delegate, run standalone verification in a fresh session for the pending round, then return to the build with the report. Standalone verification also lets Codex review Claude's work or the reverse.
 
 After verification and repairs, the builder presents the proposed commits, target branch, and checks. With your explicit authorisation, it commits the project changes, pushes the feature branch, opens a pull request, and shares the link for review. The pull request description contains the approved spec and plan and the latest independent verification report.
 
