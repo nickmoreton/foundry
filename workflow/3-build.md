@@ -8,7 +8,7 @@ This workflow governs approval, review and handoff. Use project instructions and
 ## Before editing
 
 - Select the feature using the Feature folder guidance in `.foundry/workflow/1-spec.md`.
-- Confirm that both documents are approved. **Pause if either approval is missing.**
+- From the project root, run `.foundry/check_approvals.py` with Python, passing the selected feature folder as its argument. **Proceed only if the command exits successfully.** If it fails or cannot run, report the problem and pause. Missing approvals require explicit developer approval before the build can resume.
 - Read the project instructions and the team skills listed in the plan.
 - Confirm the feature and target branches from the plan. Work on the feature branch. Use the Feature branch guidance in `.foundry/workflow/1-spec.md` to check any switch or establish missing branch details in an older plan. Pause and ask if the branches cannot be safely established.
 - Read the plan's baseline. Refresh relevant checks if the workspace changed or the results no longer apply. Keep existing failures visible.

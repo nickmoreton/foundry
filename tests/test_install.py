@@ -374,6 +374,75 @@ class InstallTests(unittest.TestCase):
                 for step in steps:
                     self.assertTrue((self.project / step).is_file(), step)
 
+    def test_installed_approval_check_requires_both_approved_headers(self):
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        feature = self.project / "specs/001-example feature"
+        feature.mkdir(parents=True)
+        spec, plan = (
+            (self.project / ".foundry/templates" / name).read_text(encoding="utf-8")
+            for name in ("spec.md", "plan.md")
+        )
+        approved_spec = spec.replace("Status: draft", "Status: approved")
+        approved_plan = plan.replace("Status: draft", "Status: approved")
+        cases = (
+            ("approved", approved_spec, approved_plan, ()),
+            ("draft spec", spec, approved_plan, ("spec.md:", "found 'draft'")),
+            ("draft plan", approved_spec, plan, ("plan.md:", "found 'draft'")),
+            ("draft pair", spec, plan, ("spec.md:", "plan.md:")),
+            ("missing plan", approved_spec, None, ("plan.md:", "could not read")),
+            (
+                "status only in body",
+                spec.replace("Status: draft\n", "") + "\nStatus: approved\n",
+                approved_plan,
+                ("spec.md:", "expected exactly one Status field"),
+            ),
+            (
+                "duplicate status",
+                approved_spec,
+                approved_plan.replace("Status: approved", "Status: approved\nStatus: draft"),
+                ("plan.md:", "expected exactly one Status field"),
+            ),
+        )
+        for case, spec_text, plan_text, errors in cases:
+            with self.subTest(case=case):
+                for filename, content in (("spec.md", spec_text), ("plan.md", plan_text)):
+                    document = feature / filename
+                    if content is None:
+                        document.unlink(missing_ok=True)
+                    else:
+                        document.write_text(content, encoding="utf-8")
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        ".foundry/check_approvals.py",
+                        str(feature.relative_to(self.project)),
+                    ],
+                    cwd=self.project,
+                    capture_output=True,
+                    check=False,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 1 if errors else 0, result.stderr)
+                for error in errors:
+                    self.assertIn(error, result.stderr)
+                if not errors:
+                    self.assertIn("Spec and plan are approved", result.stdout)
+
+    def test_update_adds_approval_check_to_existing_manifest(self):
+        previous = install.files_to_install(install.SKILL_FOLDERS)
+        del previous[Path(".foundry/check_approvals.py")]
+        with patch.object(install, "files_to_install", return_value=previous):
+            self.assertEqual(self.install()[0], 0)
+
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assertTrue((self.project / ".foundry/check_approvals.py").is_file())
+        self.assertIn(
+            ".foundry/check_approvals.py",
+            json.loads((self.project / install.MANIFEST).read_text()),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
