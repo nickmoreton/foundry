@@ -38,9 +38,11 @@ If Git hides the installed Claude skills, check the rule with `git check-ignore 
 | Build and review | `/foundry-build 001` | `$foundry-build 001` | "Do the Foundry build step for 001" | Code, tests and `verification.md` |
 | Standalone verification | `/foundry-verify 001` | `$foundry-verify 001` | "Do the Foundry verify step for 001" | `verification.md` |
 
-Each feature has its own folder, such as `specs/001-export-donors/`. Approve the spec and then the plan before starting the build. Keep the spec folder with the project changes for review and commit.
+Each feature starts on its own branch and has its own folder, such as `specs/001-export-donors/`. Foundry follows the project's branching rules. By default it branches from the repository's default branch and names the feature branch after the numbered spec folder. Approve the spec and then the plan before starting the build. Keep the spec folder with the project changes for review and commit.
 
-The build step uses the plan's baseline, works test-first, and asks an independent agent to verify the result. It repairs in-scope findings and requests a fresh review, up to three reviews by default. You can authorise further rounds one at a time. If the host cannot delegate, run standalone verification in a fresh session, then return to the build with the report. Standalone verification also lets Codex review Claude's work or the reverse. The builder suggests logical commits and waits for authorization before creating them.
+The build step uses the plan's baseline, works test-first, and asks an independent agent to verify the result. It repairs in-scope findings and requests a fresh review, up to three reviews by default. You can authorise further rounds one at a time. If the host cannot delegate, run standalone verification in a fresh session, then return to the build with the report. Standalone verification also lets Codex review Claude's work or the reverse.
+
+After verification and repairs, the builder presents the proposed commits, target branch, and checks. With your explicit authorisation, it commits the work, pushes the feature branch, opens a pull request, and shares the link for review.
 
 Skip the workflow for small fixes, where writing a spec would take longer than the change.
 

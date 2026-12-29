@@ -3,6 +3,8 @@
 Status: draft
 Approval date:
 Spec: [spec.md](spec.md)
+Feature branch:
+Target branch:
 
 ## Approach
 
