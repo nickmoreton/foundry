@@ -5,7 +5,7 @@ Output: code, tests, and the latest independent `verification.md`.
 
 ## Build
 
-1. Before application edits, confirm both documents are approved. Pause if approval is missing. Read the project instructions and the team skills listed in the plan. Use those for implementation conventions. This workflow governs approval, review and handoff. Commits require the developer's explicit authorisation.
+1. Before application edits, confirm both documents are approved. Pause if approval is missing. Read the project instructions and the team skills listed in the plan. Use those for implementation conventions. Confirm the feature and target branches from the plan and work on the feature branch. Use the Feature branch guidance in `.foundry/workflow/1-spec.md` to check any switch and to establish missing branch details in an older plan. Pause and ask if the branches cannot be safely established. This workflow governs approval, review and handoff.
 2. Read the plan's baseline and refresh relevant checks if the workspace changed or the result no longer applies. Keep existing failures visible.
 3. Work through unticked tasks in order. For new behaviour or fixes, run a test that fails for the expected reason, make the change, and rerun the test and related checks. Where the plan calls for a manual check, run it and record the result. Tick a task when its checks pass. Run the agreed suite and linters before review.
 4. Diagnose failures before making fixes. Never delete, skip, or weaken a check just to make it pass. If a check is wrong, correct it against the spec and explain the change. After three distinct fixes for the same failing check, stop and report the failure and attempted fixes. Report baseline failures separately. Apply the plan step's approval rules if requirements or the approved approach materially change.
@@ -21,4 +21,6 @@ Independent verification is part of the approved build. The developer can also i
 
 ## Handoff
 
-Lead with failures and unchecked items, then summarize the result and evidence. Suggest logical commits with the spec folder included. Commit only after the developer authorises it.
+1. Lead with failures and unchecked items, then summarise the result and evidence. Proceed to publication once independent verification is complete and actionable findings are resolved.
+2. Present the proposed logical commits, target branch, and verification results. Include the spec folder in the proposed commits. Ask once for explicit authorisation to commit, push the feature branch, and open a pull request. Wait for that authorisation before taking any of those actions.
+3. Follow the project's tooling and conventions for pushing and opening the pull request against the target branch. Summarise the changes, checks, and any disclosed limitations in the pull request. Share its link and stop for review. If publication is blocked, report which steps succeeded, what remains, and the prepared pull request title and body.
