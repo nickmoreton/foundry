@@ -11,10 +11,12 @@ import stat
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = Path(".foundry/manifest.json")
+VERSION_PATH = Path(".foundry/VERSION")
 # The paths and contents shipped by the pre-manifest Foundry snapshots.
 LEGACY_INSTALLS = ROOT / "scripts/legacy-installs.json"
 AGENTS_SECTION_START = b"<!-- Foundry workflow start -->"
@@ -34,19 +36,22 @@ def installed_agents(project):
 
 
 def files_to_install(agents):
-    """Return {path in the project: source path} for the workflow and these agents."""
-    files = {Path(".foundry/VERSION"): ROOT / "VERSION"}
+    """Return the contents to install at each path in the project."""
+    with (ROOT / "pyproject.toml").open("rb") as pyproject:
+        version = tomllib.load(pyproject)["project"]["version"]
+    files = {VERSION_PATH: f"{version}\n".encode()}
     for folder in ("workflow", "templates"):
         for source in sorted((ROOT / folder).glob("*.md")):
-            files[Path(".foundry") / folder / source.name] = source
+            files[Path(".foundry") / folder / source.name] = source.read_bytes()
     for source in sorted((ROOT / "adapters/skills").glob("*/SKILL.md")):
         name = source.parent.name
+        contents = source.read_bytes()
         for agent in agents:
-            files[SKILL_FOLDERS[agent] / name / "SKILL.md"] = source
+            files[SKILL_FOLDERS[agent] / name / "SKILL.md"] = contents
         if "codex" in agents:
             # Stops Codex starting a step by itself.
             settings = SKILL_FOLDERS["codex"] / name / "agents/openai.yaml"
-            files[settings] = ROOT / "adapters/codex-openai.yaml"
+            files[settings] = (ROOT / "adapters/codex-openai.yaml").read_bytes()
     return files
 
 
@@ -55,7 +60,7 @@ def is_managed_path(path):
     parts = path.parts
     if ".." in parts:
         return False
-    if path == Path(".foundry/VERSION"):
+    if path == VERSION_PATH:
         return True
     if parts[:2] in {(".foundry", "workflow"), (".foundry", "templates")}:
         return len(parts) == 3 and path.name.endswith(".md")
@@ -94,7 +99,7 @@ def read_manifest(project):
 def legacy_obsolete_paths(project, current):
     """Identify obsolete files from an installation that predates the manifest."""
     try:
-        version = (project / ".foundry/VERSION").read_text(encoding="utf-8", errors="replace")
+        version = (project / VERSION_PATH).read_text(encoding="utf-8", errors="replace")
     except FileNotFoundError:
         return set()
     catalog = json.loads(LEGACY_INSTALLS.read_text(encoding="utf-8"))
@@ -265,7 +270,11 @@ def main(argv=None):
     agents = installed_agents(project) | set(args.agent or [])
     agents = sorted(agents or SKILL_FOLDERS)
 
-    files = files_to_install(agents)
+    try:
+        files = files_to_install(agents)
+    except (OSError, ValueError, KeyError) as error:
+        print(f"Could not read the Foundry installation files ({error})", file=sys.stderr)
+        return 1
     current = {path.as_posix() for path in files}
     try:
         previous = read_manifest(project)
@@ -285,10 +294,9 @@ def main(argv=None):
         return 1
 
     changed = {
-        path: source
-        for path, source in files.items()
-        if not (project / path).exists()
-        or (project / path).read_bytes() != source.read_bytes()
+        path: contents
+        for path, contents in files.items()
+        if not (project / path).exists() or (project / path).read_bytes() != contents
     }
     at_risk = [
         path
@@ -325,11 +333,11 @@ def main(argv=None):
             (project / path).unlink(missing_ok=True)
             print(f"removed {path.as_posix()}")
         # A case-only rename can remove the new path on a case-insensitive filesystem.
-        for path, source in files.items():
+        for path, contents in files.items():
             target = project / path
             if path in changed or not target.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(source.read_bytes())
+                target.write_bytes(contents)
                 print(f"wrote {path.as_posix()}")
         if previous != current:
             write_manifest(project, current)
@@ -338,7 +346,7 @@ def main(argv=None):
         print(f"Could not update Foundry files ({error})", file=sys.stderr)
         return 1
 
-    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    version = files[VERSION_PATH].decode("utf-8").strip()
     print(f"Foundry {version} is installed in {project} for {' and '.join(agents)}")
     return 0
 

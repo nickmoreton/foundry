@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -47,10 +48,9 @@ class InstallTests(unittest.TestCase):
         files = install.files_to_install(install.SKILL_FOLDERS)
         for path in files:
             self.assertTrue((self.project / path).is_file(), path)
-        self.assertEqual(
-            (self.project / ".foundry/VERSION").read_bytes(),
-            (install.ROOT / "VERSION").read_bytes(),
-        )
+        with (install.ROOT / "pyproject.toml").open("rb") as pyproject:
+            version = tomllib.load(pyproject)["project"]["version"]
+        self.assertEqual((self.project / ".foundry/VERSION").read_text(), f"{version}\n")
         manifest = self.project / install.MANIFEST
         self.assertEqual(json.loads(manifest.read_text()), sorted(p.as_posix() for p in files))
         self.assertEqual((self.project / "AGENTS.md").read_bytes(), self.marked_agents_section())
@@ -174,11 +174,14 @@ class InstallTests(unittest.TestCase):
     def test_updates_committed_files(self):
         self.install()
         self.step.write_text("older version")
+        version_file = self.project / ".foundry/VERSION"
+        version_file.write_text("0.0.0\n")
         self.git("init")
         self.git("add", ".")
         self.git("commit", "-m", "Older version")
         self.assertEqual(self.install()[0], 0)
         self.assertNotEqual(self.step.read_text(), "older version")
+        self.assertNotEqual(version_file.read_text(), "0.0.0\n")
 
     def test_update_removes_obsolete_installed_files(self):
         skill = install.ROOT / "adapters/skills/foundry-spec/SKILL.md"
@@ -191,7 +194,8 @@ class InstallTests(unittest.TestCase):
             / "adapters/codex-openai.yaml",
         }
         current = install.files_to_install(install.SKILL_FOLDERS)
-        with patch.object(install, "files_to_install", return_value=current | obsolete):
+        obsolete_contents = {path: source.read_bytes() for path, source in obsolete.items()}
+        with patch.object(install, "files_to_install", return_value=current | obsolete_contents):
             code, output = self.install()
             self.assertEqual(code, 0, output)
 
