@@ -1,0 +1,80 @@
+{
+  "0.3.0": {
+    ".agents/skills/foundry-build/SKILL.md": [
+      "1c97e79479cbd944883de526bea92f45c7eb8a58506588e363384d5cb464c2f5"
+    ],
+    ".agents/skills/foundry-build/agents/openai.yaml": [
+      "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94"
+    ],
+    ".agents/skills/foundry-plan/SKILL.md": [
+      "dc364d5d76d4224cd33e1504e67aa44eda81e5b656abc29d4b187744305b55b2"
+    ],
+    ".agents/skills/foundry-plan/agents/openai.yaml": [
+      "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94"
+    ],
+    ".agents/skills/foundry-spec/SKILL.md": [
+      "f567f981e3c25d2d3873f2b25fa5299d1f13ba92e0be1448e9afdf2f44050516"
+    ],
+    ".agents/skills/foundry-spec/agents/openai.yaml": [
+      "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94"
+    ],
+    ".agents/skills/foundry-verify/SKILL.md": [
+      "cf753ec52b613cfb3f8f8e7c9d70086c7571592302613ef4560214c162ef9f0b"
+    ],
+    ".agents/skills/foundry-verify/agents/openai.yaml": [
+      "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94"
+    ],
+    ".claude/skills/foundry-build/SKILL.md": [
+      "1c97e79479cbd944883de526bea92f45c7eb8a58506588e363384d5cb464c2f5"
+    ],
+    ".claude/skills/foundry-plan/SKILL.md": [
+      "dc364d5d76d4224cd33e1504e67aa44eda81e5b656abc29d4b187744305b55b2"
+    ],
+    ".claude/skills/foundry-spec/SKILL.md": [
+      "f567f981e3c25d2d3873f2b25fa5299d1f13ba92e0be1448e9afdf2f44050516"
+    ],
+    ".claude/skills/foundry-verify/SKILL.md": [
+      "cf753ec52b613cfb3f8f8e7c9d70086c7571592302613ef4560214c162ef9f0b"
+    ],
+    ".foundry/templates/plan.md": [
+      "5ae1ca04c5b58e5f7a325c1d50c737f487a90963e5a953e3a754e49b00d8d924",
+      "8d2a8de7575a4c42dfe5fef594a47fce737dae24e7acb91c28b8a8744379592a",
+      "b95c1e84775bda63b2d7dc09bdcb74eac6bf3499e70aefb4be8515191edcb828",
+      "d38e56c7fc437be506132214a52120b10eff41b98ebeef6e822187a3dd479d85"
+    ],
+    ".foundry/templates/spec.md": [
+      "2d5fe456ad3d39328ab641a114a232332c0cffabcf3210b45b6f3812761397d8",
+      "a97fa0f4200c42fb2af25ec6b9dc6e367e2cced72464041d96b0c53c77466f88",
+      "ebc44b5cd66dc491d3b400f13406b54b5fa3b2181077e9405a6f5069134f8df4"
+    ],
+    ".foundry/templates/verification.md": [
+      "5cc2ad1f93981ad6d559995eadd262922f6faa0d37a17ea5941e2445a0841d84",
+      "5fc87819200ae214c5b1945f8d8afe32e5f579e8eb86be6ecce1f53ee83523ad",
+      "98b0ce6f3b5f27ccfe7bdcba7d556efc1626546e31279f56fa0af196f003623e"
+    ],
+    ".foundry/workflow/1-spec.md": [
+      "21d0b6e3a87ab27b4b951d9a7389a02c269916debb4aa84717a2410503720757",
+      "43c0d431dafec56a77f147edc75752ab2e3b6e0286846ef6b95bac9f8d801d0e",
+      "a5191a5f9bbabbab0d7b8cbaf9be77b4a0e7edbd505437b66d258e1c5916af88",
+      "bcad638448d71ca3336fa98cf940bf5af2766665d2eaf67202408d8849136301"
+    ],
+    ".foundry/workflow/2-plan.md": [
+      "1c7504faafb978ceaffd315dbe616c20f9cd069aa0b59bf5c9d204b232b51359",
+      "891157427fb2c72baa5fccbce0f58b33c8e20319d320ace00433f4d4d8832260",
+      "9b9933206a5be43aceb4856f75e9da9fd1abc2b3f8d74c37aa9ba7a2340548ed",
+      "c79c080708cffb7be891c0a354e75c2b82221f1176723adf70643657e9944895"
+    ],
+    ".foundry/workflow/3-build.md": [
+      "3e786464d6559d704f8f369e73ad5312a0015efebfb4ebf8d519fd8c6aa71c08",
+      "6d87b9373f53979c8922920e9de8b283a4c6f6d91485fbe6ed8bdfa6f8166932",
+      "72e783f32b8e96a420d59c9c99f235b65e0e1eade11e923eeab2a72ec37e2e3b",
+      "769b2147da94dafb398c7e502ed7555921808fc6edf58d59da9c2d8183f42f24",
+      "e3432ce8cdd1672f28f4c55cf5b8338bf9e5b8375eaad56f3bb98dd678e8157b"
+    ],
+    ".foundry/workflow/4-verify.md": [
+      "be2e373122c8b520213eb876ed0b9943ec4c48705966eea9c0898201fbf08952",
+      "c03f456b157aea80a6ff21f1d474aaac25dd5256ae25fc27a7b53cd98db7ee02",
+      "d2b72fd5151870db6d7ff21c2e85ed53cfbd047758f48874f7492885e0070b65"
+    ]
+  }
+}

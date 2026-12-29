@@ -4,11 +4,17 @@ Usage: python3 scripts/install.py /path/to/project [--agent claude|codex] [--for
 """
 
 import argparse
+import hashlib
+import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MANIFEST = Path(".foundry/manifest.json")
+# The paths and contents shipped by the pre-manifest Foundry snapshots.
+LEGACY_INSTALLS = ROOT / "scripts/legacy-installs.json"
 
 # Where Claude Code and Codex look for skills in a project.
 SKILL_FOLDERS = {"claude": Path(".claude/skills"), "codex": Path(".agents/skills")}
@@ -40,15 +46,86 @@ def files_to_install(agents):
     return files
 
 
+def is_managed_path(path):
+    """Check that a manifest entry names a file the installer can own."""
+    parts = path.parts
+    if ".." in parts:
+        return False
+    if path == Path(".foundry/VERSION"):
+        return True
+    if parts[:2] in {(".foundry", "workflow"), (".foundry", "templates")}:
+        return len(parts) == 3 and path.name.endswith(".md")
+    if len(parts) < 4 or not parts[2].startswith("foundry-"):
+        return False
+    if parts[:2] in {folder.parts for folder in SKILL_FOLDERS.values()}:
+        return parts[3:] == ("SKILL.md",) or (
+            parts[:2] == SKILL_FOLDERS["codex"].parts
+            and parts[3:] == ("agents", "openai.yaml")
+        )
+    return False
+
+
+def read_manifest(project):
+    target = project / MANIFEST
+    if target.resolve() != target:
+        raise ValueError(f"{MANIFEST} traverses a symbolic link")
+    try:
+        entries = json.loads(target.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    if not isinstance(entries, list):
+        raise TypeError("expected a list of installed paths")
+
+    paths = set()
+    for entry in entries:
+        if not isinstance(entry, str):
+            raise TypeError("expected an installed path as a string")
+        path = Path(entry)
+        if "\x00" in entry or entry != path.as_posix() or not is_managed_path(path):
+            raise ValueError(f"invalid installed path {entry!r}")
+        paths.add(entry)
+    return paths
+
+
+def legacy_obsolete_paths(project, current):
+    """Identify obsolete files from an installation that predates the manifest."""
+    try:
+        version = (project / ".foundry/VERSION").read_text(encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return set()
+    catalog = json.loads(LEGACY_INSTALLS.read_text(encoding="utf-8"))
+    entries = catalog.get(version.strip(), {})
+
+    obsolete = set()
+    for entry in entries.keys() - current:
+        target = project / entry
+        if target.resolve() != target or not target.is_file():
+            continue
+        # Git checkouts may convert line endings in these text files.
+        contents = target.read_bytes().replace(b"\r\n", b"\n")
+        if hashlib.sha256(contents).hexdigest() in entries[entry]:
+            obsolete.add(entry)
+    return obsolete
+
+
+def write_manifest(project, paths):
+    target = project / MANIFEST
+    contents = json.dumps(sorted(paths), indent=2) + "\n"
+    with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+        temporary = Path(folder) / target.name
+        temporary.write_text(contents, encoding="utf-8", newline="\n")
+        temporary.replace(target)
+
+
 def is_committed(project, path):
-    """True if git holds the current contents of path, so overwriting is safe."""
+    """True if git holds the current contents of path."""
     tracked = subprocess.run(
-        ["git", "-C", project, "ls-files", "--error-unmatch", "--", path],
+        ["git", "--literal-pathspecs", "-C", project, "ls-files", "--error-unmatch", "--", path],
         capture_output=True,
         check=False,
     )
     unchanged = subprocess.run(
-        ["git", "-C", project, "diff", "--quiet", "HEAD", "--", path],
+        ["git", "--literal-pathspecs", "-C", project, "diff", "--quiet", "HEAD", "--", path],
         capture_output=True,
         check=False,
     )
@@ -115,7 +192,7 @@ def main(argv=None):
         "(default: the agents already installed, or all of them in a new project)",
     )
     parser.add_argument(
-        "--force", action="store_true", help="overwrite files that have uncommitted changes"
+        "--force", action="store_true", help="overwrite or remove files with uncommitted changes"
     )
     args = parser.parse_args(argv)
     project = args.project.resolve()
@@ -126,27 +203,42 @@ def main(argv=None):
     agents = installed_agents(project) | set(args.agent or [])
     agents = sorted(agents or SKILL_FOLDERS)
 
+    files = files_to_install(agents)
+    current = {path.as_posix() for path in files}
+    try:
+        previous = read_manifest(project)
+        obsolete = (
+            legacy_obsolete_paths(project, current) if previous is None else previous - current
+        )
+        stale = []
+        for entry in sorted(obsolete):
+            path = Path(entry)
+            target = project / path
+            if target.resolve() != target:
+                raise ValueError(f"{path} traverses a symbolic link")
+            if target.is_file():
+                stale.append(path)
+    except (OSError, ValueError, TypeError, RuntimeError) as error:
+        print(f"Could not determine which Foundry files are obsolete ({error})", file=sys.stderr)
+        return 1
+
     changed = {
         path: source
-        for path, source in files_to_install(agents).items()
+        for path, source in files.items()
         if not (project / path).exists()
         or (project / path).read_bytes() != source.read_bytes()
     }
     at_risk = [
-        path for path in changed if (project / path).exists() and not is_committed(project, path)
+        path
+        for path in [*changed, *stale]
+        if (project / path).exists() and not is_committed(project, path)
     ]
     if at_risk and not args.force:
-        print("These files differ from Foundry's and aren't committed:", file=sys.stderr)
+        print("These files would be overwritten or removed and aren't committed:", file=sys.stderr)
         for path in at_risk:
             print(f"  {path.as_posix()}", file=sys.stderr)
-        print("Commit them first, or use --force to overwrite them.", file=sys.stderr)
+        print("Commit them first, or use --force to overwrite or remove them.", file=sys.stderr)
         return 1
-
-    for path, source in changed.items():
-        target = project / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source.read_bytes())
-        print(f"wrote {path.as_posix()}")
 
     try:
         install_agents_section(project)
@@ -164,6 +256,24 @@ def main(argv=None):
             f"Could not add the /specs/ rule to {project / '.gitignore'} ({error})",
             file=sys.stderr,
         )
+        return 1
+
+    try:
+        for path in stale:
+            (project / path).unlink(missing_ok=True)
+            print(f"removed {path.as_posix()}")
+        # A case-only rename can remove the new path on a case-insensitive filesystem.
+        for path, source in files.items():
+            target = project / path
+            if path in changed or not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source.read_bytes())
+                print(f"wrote {path.as_posix()}")
+        if previous != current:
+            write_manifest(project, current)
+            print(f"wrote {MANIFEST.as_posix()}")
+    except OSError as error:
+        print(f"Could not update Foundry files ({error})", file=sys.stderr)
         return 1
 
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()

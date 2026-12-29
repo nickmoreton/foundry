@@ -18,11 +18,13 @@ python3 scripts/install.py /path/to/project --agent claude
 
 To add the other agent later, run it again with that agent's name. The first agent's skills stay in place.
 
-To update a project, run the script without `--agent`. It updates the agents that are already installed and doesn't add any others. The script won't overwrite files with uncommitted changes unless you add `--force`.
+To update a project, run the script without `--agent`. It updates the agents that are already installed and doesn't add any others. On update, Foundry removes obsolete files listed in its install manifest. Commit files before an update that would overwrite or remove them, or use `--force` to discard local changes.
+
+On the first update from a pre-release install without a manifest, Foundry checks `.foundry/VERSION` and compares obsolete files with the paths and contents shipped by known snapshots. It preserves project-added files and files whose contents differ from the shipped copies. Unknown versions receive a manifest for future updates.
 
 It adds:
 
-- `.foundry/`: the workflow, templates and version number
+- `.foundry/`: the workflow, templates, version number and `manifest.json`
 - `.claude/skills/foundry-*`: the Claude Code commands
 - `.agents/skills/foundry-*`: the Codex skills
 - `AGENTS.md`: a section for other agents. The installer appends the section to existing project rules and skips it if the section is already present.
