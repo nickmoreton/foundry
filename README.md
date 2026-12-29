@@ -20,7 +20,7 @@ To add the other agent later, run it again with that agent's name. The first age
 
 To update a project, run the script without `--agent`. It updates the agents that are already installed and doesn't add any others. On update, Foundry removes obsolete files listed in its install manifest. Commit files before an update that would overwrite or remove them, or use `--force` to discard local changes.
 
-For an existing install without a manifest, the first update records the files shipped by that version of Foundry. Any already-obsolete files will need to be removed manually.
+On the first update from a pre-release install without a manifest, Foundry checks `.foundry/VERSION` and compares obsolete files with the paths and contents shipped by known snapshots. It preserves project-added files and files whose contents differ from the shipped copies. Unknown versions receive a manifest for future updates.
 
 It adds:
 

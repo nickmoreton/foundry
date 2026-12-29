@@ -185,6 +185,59 @@ class InstallTests(unittest.TestCase):
                 sorted(p.as_posix() for p in install.files_to_install(["claude"])),
             )
 
+    def test_first_upgrade_recognizes_obsolete_files_from_known_snapshot(self):
+        self.assertEqual(self.install()[0], 0)
+        manifest = self.project / install.MANIFEST
+        manifest.unlink()
+        (self.project / ".foundry/VERSION").write_text("0.3.0\n")
+        removed = [
+            ".foundry/workflow/4-verify.md",
+            ".foundry/templates/verification.md",
+            ".claude/skills/foundry-verify/SKILL.md",
+            ".agents/skills/foundry-verify/SKILL.md",
+            ".agents/skills/foundry-verify/agents/openai.yaml",
+        ]
+        obsolete_template = self.project / removed[1]
+        contents = obsolete_template.read_bytes().replace(b"\r\n", b"\n")
+        obsolete_template.write_bytes(contents.replace(b"\n", b"\r\n"))
+        unknown = self.project / ".foundry/templates/local.md"
+        unknown.write_bytes(contents)
+        customized = self.project / ".foundry/templates/spec.md"
+        customized.write_text("project template")
+        current = install.files_to_install(install.SKILL_FOLDERS)
+        for name in [*removed, customized.relative_to(self.project).as_posix()]:
+            del current[Path(name)]
+
+        with patch.object(install, "files_to_install", return_value=current):
+            code, output = self.install()
+            self.assertEqual(code, 1, output)
+            self.assertIn(removed[0], output)
+            self.assertFalse(manifest.exists())
+            self.git("init")
+            self.git("add", "-f", ".")
+            self.git("commit", "-m", "Install pre-release Foundry")
+            code, output = self.install()
+            self.assertEqual(code, 0, output)
+
+        for name in removed:
+            self.assertFalse((self.project / name).exists(), name)
+        self.assertEqual(unknown.read_bytes(), contents)
+        self.assertEqual(customized.read_text(), "project template")
+        self.assertEqual(json.loads(manifest.read_text()), sorted(p.as_posix() for p in current))
+
+    def test_first_upgrade_preserves_obsolete_paths_for_unknown_version(self):
+        self.assertEqual(self.install()[0], 0)
+        manifest = self.project / install.MANIFEST
+        manifest.unlink()
+        (self.project / ".foundry/VERSION").write_text("99.0.0\n")
+        current = install.files_to_install(install.SKILL_FOLDERS)
+        del current[self.step.relative_to(self.project)]
+        with patch.object(install, "files_to_install", return_value=current):
+            code, output = self.install("--force")
+            self.assertEqual(code, 0, output)
+        self.assertTrue(self.step.is_file())
+        self.assertEqual(json.loads(manifest.read_text()), sorted(p.as_posix() for p in current))
+
     def test_manifest_cannot_remove_paths_outside_install_scope(self):
         self.assertEqual(self.install()[0], 0)
         manifest = self.project / install.MANIFEST

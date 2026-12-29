@@ -4,6 +4,7 @@ Usage: python3 scripts/install.py /path/to/project [--agent claude|codex] [--for
 """
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -12,6 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = Path(".foundry/manifest.json")
+# The paths and contents shipped by the pre-manifest Foundry snapshots.
+LEGACY_INSTALLS = ROOT / "scripts/legacy-installs.json"
 
 # Where Claude Code and Codex look for skills in a project.
 SKILL_FOLDERS = {"claude": Path(".claude/skills"), "codex": Path(".agents/skills")}
@@ -69,7 +72,7 @@ def read_manifest(project):
     try:
         entries = json.loads(target.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return set()
+        return None
     if not isinstance(entries, list):
         raise TypeError("expected a list of installed paths")
 
@@ -82,6 +85,27 @@ def read_manifest(project):
             raise ValueError(f"invalid installed path {entry!r}")
         paths.add(entry)
     return paths
+
+
+def legacy_obsolete_paths(project, current):
+    """Identify obsolete files from an installation that predates the manifest."""
+    try:
+        version = (project / ".foundry/VERSION").read_text(encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return set()
+    catalog = json.loads(LEGACY_INSTALLS.read_text(encoding="utf-8"))
+    entries = catalog.get(version.strip(), {})
+
+    obsolete = set()
+    for entry in entries.keys() - current:
+        target = project / entry
+        if target.resolve() != target or not target.is_file():
+            continue
+        # Git checkouts may convert line endings in these text files.
+        contents = target.read_bytes().replace(b"\r\n", b"\n")
+        if hashlib.sha256(contents).hexdigest() in entries[entry]:
+            obsolete.add(entry)
+    return obsolete
 
 
 def write_manifest(project, paths):
@@ -183,8 +207,11 @@ def main(argv=None):
     current = {path.as_posix() for path in files}
     try:
         previous = read_manifest(project)
+        obsolete = (
+            legacy_obsolete_paths(project, current) if previous is None else previous - current
+        )
         stale = []
-        for entry in sorted(previous - current):
+        for entry in sorted(obsolete):
             path = Path(entry)
             target = project / path
             if target.resolve() != target:
@@ -192,7 +219,7 @@ def main(argv=None):
             if target.is_file():
                 stale.append(path)
     except (OSError, ValueError, TypeError, RuntimeError) as error:
-        print(f"Could not read {MANIFEST} or check its paths ({error})", file=sys.stderr)
+        print(f"Could not determine which Foundry files are obsolete ({error})", file=sys.stderr)
         return 1
 
     changed = {
