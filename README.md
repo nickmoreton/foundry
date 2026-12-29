@@ -49,10 +49,6 @@ After verification and repairs, the builder presents the proposed commits, targe
 
 Skip the workflow for small fixes, where writing a spec would take longer than the change.
 
-### Team skills
-
-For a project with a CMS, copy the [CMS editor workflow skill](team-skills/cms-editor-workflow/SKILL.md) into the project's skill directory, such as `.agents/skills/cms-editor-workflow/SKILL.md` for Codex or `.claude/skills/cms-editor-workflow/SKILL.md` for Claude Code. You can also keep the skill in a shared project folder and list its path in the project instructions. The plan step reads applicable skills and records their paths for build and verification. Teams add this skill separately from the Foundry install.
-
 ## Change it
 
 Use the [contributing workflow](AGENTS.md#contributing-workflow) to submit Foundry changes for review.
