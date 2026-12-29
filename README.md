@@ -24,7 +24,7 @@ On the first update from a pre-release install without a manifest, Foundry check
 
 It adds:
 
-- `.foundry/`: the workflow, templates, version number and `manifest.json`
+- `.foundry/`: the workflow, templates, build approval check, version number and `manifest.json`
 - `.claude/skills/foundry-*`: the Claude Code commands
 - `.agents/skills/foundry-*`: the Codex skills
 - `AGENTS.md`: a section for other agents. The installer updates the text between the Foundry markers and preserves project rules outside them. It adds markers automatically when an older section matches the original template. If you edited an unmarked section, the installer leaves it in place and prints instructions for migrating it.
@@ -43,7 +43,7 @@ If Git hides the installed Claude skills, check the rule with `git check-ignore 
 
 Each feature starts on its own branch and has its own local folder, such as `specs/a4f8c2e95b71d603-export-donors/`. Pass its ID, folder name, or folder path to later steps. Existing numbered folders still work with IDs such as `001`. Foundry follows the project's branching rules. By default it branches from the repository's default branch and names the feature branch after the spec folder. Approve the spec and then the plan before starting the build. Keep the spec folder in the local workspace until the pull request is published. To resume from another checkout, copy the feature folder there.
 
-The build step uses the plan's baseline, works test-first, and asks an independent agent to verify the result. It repairs in-scope findings and requests a fresh review, up to three reviews by default. You can authorise further rounds one at a time. The plan's **Review and repairs** table records each round and any extension so the build can resume. If the host cannot delegate, run standalone verification in a fresh session for the pending round, then return to the build with the report. Standalone verification also lets Codex review Claude's work or the reverse.
+The build step starts by running the installed approval check. It proceeds only when both documents record `Status: approved`. The build then uses the plan's baseline, works test-first, and asks an independent agent to verify the result. It repairs in-scope findings and requests a fresh review, up to three reviews by default. You can authorise further rounds one at a time. The plan's **Review and repairs** table records each round and any extension so the build can resume. If the host cannot delegate, run standalone verification in a fresh session for the pending round, then return to the build with the report. Standalone verification also lets Codex review Claude's work or the reverse.
 
 After verification and repairs, the builder presents the proposed commits, target branch, and checks. With your explicit authorisation, it commits the project changes, pushes the feature branch, opens a pull request, and shares the link for review. The pull request description contains the approved spec and plan and the latest independent verification report.
 
@@ -73,5 +73,3 @@ To run Ruff on staged Python files before each commit, opt in to the Git hook fr
 uv tool install prek
 prek install
 ```
-
-The approval steps are instructions, and nothing yet stops an agent from ignoring them.
