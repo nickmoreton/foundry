@@ -7,7 +7,7 @@ Output: an approved `plan.md` beside it.
 2. Confirm the feature and target branches using the Feature branch guidance in `.foundry/workflow/1-spec.md`. Continue on the feature branch. Inspect the affected code and project instructions. Identify installed team skills that apply and list their paths and applicable conventions in the plan.
 3. Run the relevant existing tests and linters before proposing the plan. Record commands and results. Distinguish existing failures, missing setup, and checks that could not run. Surface these limitations before approval.
 4. Fill in `.foundry/templates/plan.md` and record both branch names. Order testable tasks and map each criterion and preserved behaviour to a task and a check. Prefer automated checks and explain when a manual check fits. Record the commands and any setup needed. If the project has no test setup, make it the first task.
-5. Consider applicable risks such as conflicting edits, lost filters or navigation state, and behaviour that needs the real database or search backend. For CMS changes affecting editors, cover the relevant create, preview, and publish steps.
+5. Consider applicable risks such as conflicting edits, lost filters or navigation state, and behaviour that needs the real database or search backend. Use team skills that apply, including those named in the project instructions, to choose checks. Record any additional skill paths and conventions in the plan.
 6. Present the approach, checks, baseline, and risks. Only after explicit approval, set the plan status to `approved` and record the date. Stop at plan approval.
 
 ## Changes after approval
