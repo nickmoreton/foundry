@@ -25,7 +25,7 @@ It adds:
 - `.foundry/`: the workflow, templates and version number
 - `.claude/skills/foundry-*`: the Claude Code commands
 - `.agents/skills/foundry-*`: the Codex skills
-- `AGENTS.md`: a section for other agents. If the project already has this file, the script prints the section for you to add.
+- `AGENTS.md`: a section for other agents. The installer appends the section to existing project rules and skips it if the section is already present.
 
 If Git hides the installed Claude skills, check the rule with `git check-ignore -v -- .claude/skills/foundry-build/SKILL.md`. To include the installed skill files despite that rule, inspect them and explicitly stage just those directories with `git add -f -- .claude/skills/foundry-*`.
 
@@ -45,6 +45,8 @@ The build step uses the plan's baseline, works test-first, and asks an independe
 Skip the workflow for small fixes, where writing a spec would take longer than the change.
 
 ## Change it
+
+Use the [contributing workflow](AGENTS.md#contributing-workflow) to submit Foundry changes for review.
 
 - `workflow/` holds the instructions for each step. Change how a step works here.
 - `templates/` holds the layouts for the spec, plan and verification report.
