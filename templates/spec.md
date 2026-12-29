@@ -1,6 +1,8 @@
 # Feature name
 
 Status: draft
+Approval date:
+Ticket (optional):
 
 ## Problem
 
@@ -8,12 +10,16 @@ Who has this problem, and what happens today?
 
 ## What we're building
 
-Describe it from the user's point of view, in a paragraph or two.
+Describe the outcome from the user's point of view.
 
 ## Acceptance criteria
 
-- **AC1:** When [situation], [what the user sees or the system does].
+- **AC1:** When [situation], [observable behavior].
 - **AC2:**
+
+## What must stay the same
+
+- Existing behavior and who relies on it.
 
 ## Out of scope
 
@@ -29,4 +35,4 @@ Describe it from the user's point of view, in a paragraph or two.
 
 ## Changes
 
-Record any change made after approval, with the date and the reason.
+Record changes after approval with their date and reason.

@@ -1,18 +1,10 @@
-# Step 4: verify it
+# Step 4: independently verify the feature
 
-Input: an approved `spec.md` and the finished code.
-Output: `verification.md` in the same folder.
+Input: an approved spec, its plan, the current implementation, and a review number.
+Output: `verification.md` beside the spec.
 
-Run this step in a new session if you can. An agent that has just written the code tends to trust it.
-
-1. Read `spec.md` first, then the code. Don't rely on the ticks in `plan.md` as evidence.
-2. Check each acceptance criterion by running something: an automated test, a command or the app itself. For an automated test, read it and check that it would fail if the criterion weren't met.
-3. Run the full test suite and the project's linters.
-4. Look for behaviour that the spec doesn't ask for, and for anything listed under "Out of scope" that was built anyway.
-5. Fill in `.foundry/templates/verification.md` and save it beside the spec. Give each criterion one result:
-   - `pass`: you ran a check and saw it work
-   - `fail`: you ran a check and it didn't work
-   - `not checked`: you couldn't run a check, with the reason
-6. Show the user the results, with failures and unchecked criteria first.
-
-Don't fix anything in this step. If something failed, the user can go back to step 3. Add a task to `plan.md` for each fix, then verify again.
+1. Use a fresh reviewer context, whether delegated or invoked directly. Read the spec before inspecting code. Read the plan for checks, baseline evidence, and relevant team skills. Establish what is being reviewed using HEAD and the working-tree state where Git is available.
+2. Exercise each acceptance criterion and behavior that must stay the same. Inspect the relevant tests to see whether they would catch a regression. Run the agreed suite and linters. Compare failures with the baseline.
+3. Check the diff for regressions, out-of-scope changes, and departures from the applicable team conventions. Record findings with a location and evidence where possible.
+4. Fill in `.foundry/templates/verification.md`. Record the review number, the candidate reviewed, and an observed `pass`, `fail`, or `not checked` for each criterion. Explain unavailable checks. Report failures and unchecked items first.
+5. Write the report only. The builder handles repairs. For a standalone review use the round supplied by the developer, or 1 for an initial review.

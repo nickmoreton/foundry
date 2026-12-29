@@ -1,6 +1,6 @@
 # Foundry 2
 
-A small spec-driven workflow for coding agents. You agree a spec, agree a plan, have the agent build it, then check the result against the spec. The workflow is plain Markdown, so any agent that can read files can follow it.
+A small spec-driven workflow for coding agents. You approve the spec and plan, then the agent builds and obtains an independent check against the spec. The workflow is plain Markdown, so any agent that can read files can follow it.
 
 ## Install it in a project
 
@@ -27,18 +27,20 @@ It adds:
 - `.agents/skills/foundry-*`: the Codex skills
 - `AGENTS.md`: a section for other agents. If the project already has this file, the script prints the section for you to add.
 
+If Git hides the installed Claude skills, check the rule with `git check-ignore -v -- .claude/skills/foundry-build/SKILL.md`. To include the installed skill files despite that rule, inspect them and explicitly stage just those directories with `git add -f -- .claude/skills/foundry-*`.
+
 ## Use it
 
 | Step | Claude Code | Codex | Other agents | Result |
 | --- | --- | --- | --- | --- |
 | Spec | `/foundry-spec what you want` | `$foundry-spec what you want` | "Do the Foundry spec step for..." | `spec.md` |
 | Plan | `/foundry-plan 001` | `$foundry-plan 001` | "Do the Foundry plan step for 001" | `plan.md` |
-| Build | `/foundry-build 001` | `$foundry-build 001` | "Do the Foundry build step for 001" | Code and tests |
-| Verify | `/foundry-verify 001` | `$foundry-verify 001` | "Do the Foundry verify step for 001" | `verification.md` |
+| Build and review | `/foundry-build 001` | `$foundry-build 001` | "Do the Foundry build step for 001" | Code, tests and `verification.md` |
+| Standalone verification | `/foundry-verify 001` | `$foundry-verify 001` | "Do the Foundry verify step for 001" | `verification.md` |
 
-Each feature has its own folder, such as `specs/001-export-donors/`. You approve the spec and the plan before the agent moves on. Run the verify step in a new session, so the agent checks the code without having just written it.
+Each feature has its own folder, such as `specs/001-export-donors/`. Approve the spec and then the plan before starting the build. Keep the spec folder with the project changes for review and commit.
 
-In the build step, the agent works test first. If a check fails, it keeps fixing the cause until the check passes, and stops to ask you after three failed fixes.
+The build step uses the plan's baseline, works test-first, and asks an independent agent to verify the result. It repairs in-scope findings and requests a fresh review, up to three reviews total. If the host cannot delegate, run standalone verification in a fresh session, then return to the build with the report. Standalone verification also lets Codex review Claude's work or the reverse. The builder suggests logical commits and waits for authorization before creating them.
 
 Skip the workflow for small fixes, where writing a spec would take longer than the change.
 

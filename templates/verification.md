@@ -1,18 +1,23 @@
 # Verification: feature name
 
 Date:
-Commit, or "uncommitted":
+Review number:
+Candidate (HEAD and working-tree state, if available):
 
 ## Acceptance criteria
 
 | Criterion | Result | Evidence |
 | --- | --- | --- |
-| AC1 | pass, fail or not checked | The command, test or steps used, and what happened |
+| AC1 | pass, fail or not checked | Command, test or steps and observed result |
+
+## Existing behaviour
+
+Checks for preserved behavior, with results and evidence.
 
 ## Test suite and linters
 
-Commands run and their results.
+Commands and results, including baseline failures.
 
-## Differences from the spec
+## Findings and unchecked items
 
-Anything built that the spec doesn't ask for, or "None found".
+Evidence, locations, and any departures from the spec or team conventions.

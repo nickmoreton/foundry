@@ -1,16 +1,10 @@
 # Step 1: write the spec
 
-Input: a description of the feature from the user.
-Output: `specs/NNN-feature-name/spec.md`, approved by the user.
+Input: the developer's feature brief.
+Output: `specs/NNN-feature-name/spec.md`, approved by the developer.
 
-1. Read the project's own instructions and enough of the code to understand what exists today. In a new project there may be nothing to read.
-2. Ask the user about anything that would change what gets built. Ask only what the code can't tell you, and suggest an answer to each question.
-3. Create the folder. `NNN` is the next free number in `specs/`, starting at `001`. The name is two to four words in lower case, joined by hyphens.
-4. Fill in `.foundry/templates/spec.md` and save it there as `spec.md`.
-   - Describe what the user will see, and leave how to build it for the plan. Include a technical choice only if the user has made it a requirement.
-   - Number the acceptance criteria `AC1`, `AC2` and so on. Someone should be able to answer yes or no to each one by testing the software.
-   - Put anything you assumed under "Assumptions", so the user can correct it.
-5. Show the user the acceptance criteria, the assumptions and any open questions, and ask them to approve the spec or change it.
-6. When the user approves it, change `Status` to `approved` and add today's date. Never approve a spec yourself.
-
-Stop here. Don't plan or write code in this step.
+1. Read the project's instructions and inspect the feature as it works today. If the developer supplied a ticket, read it with the project's available tooling and link it in the spec. If you cannot read it and it affects the scope, ask for the relevant details.
+2. Ask about decisions that would change what gets built and that the project cannot answer. Suggest a default where useful.
+3. Create the next free numbered folder under `specs/`, starting at `001`. Use a short lowercase, hyphenated name. Fill in `.foundry/templates/spec.md`.
+4. Describe observable outcomes and behavior that must still work. Leave implementation choices for the plan unless the developer requires them. Give each acceptance criterion a stable ID such as `AC1` and make it testable. Record assumptions and anything out of scope.
+5. Present the criteria, existing behavior to preserve, assumptions, and open questions. Only after explicit approval, set the spec status to `approved` and record the date. Stop at spec approval. Planning and coding are separate steps.

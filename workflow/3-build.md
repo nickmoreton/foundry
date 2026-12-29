@@ -1,38 +1,24 @@
-# Step 3: build it
+# Step 3: build and obtain independent verification
 
-Input: an approved `spec.md` and `plan.md`.
-Output: working code and tests, with every task in the plan ticked.
+Input: approved `spec.md` and `plan.md` for the same feature.
+Output: code, tests, and the latest independent `verification.md`.
 
-1. Check that both files have the `Status` `approved`. If either doesn't, stop and tell the user.
-2. Run the project's existing tests before changing anything, and tell the user about any that already fail.
-3. Work through the unticked tasks in order, using test-driven development (TDD). For each behaviour in the task:
-   - **Red:** write one test for it and run it. Check that it fails because the behaviour is missing, and not because of a typo or a broken setup. If it passes straight away, find out why before going on.
-   - **Green:** write the least code that makes the test pass, then run it with the related tests. If anything fails, follow "When a check fails" below.
-   - **Refactor:** tidy the code without changing what it does, and run the tests again.
+## Build
 
-   When the task's tests and any manual checks in the plan pass, tick it in `plan.md`. Don't start the next task until then.
+1. Before application edits, confirm both documents are approved. Pause if approval is missing. Read the project instructions and the team skills listed in the plan. Use those for implementation conventions. This workflow governs approval, review and handoff. Commits require the developer's explicit authorization.
+2. Read the plan's baseline and refresh relevant checks if the workspace changed or the result no longer applies. Keep existing failures visible.
+3. Work through unticked tasks in order. For new behavior or fixes, run a test that fails for the expected reason, make the change, and rerun the test and related checks. Where the plan calls for a manual check, run it and record the result. Tick a task when its checks pass. Run the agreed suite and linters before review.
+4. Diagnose failures before making fixes and keep checks aligned with the spec. After three distinct fixes for the same failing check, stop and report the failure and attempted fixes. Report baseline failures separately. Apply the plan step's approval rules if requirements or the approved approach materially change.
 
-   Skip the test only where the plan gives a manual check instead. Do that check before you tick the task.
-4. Build what the spec asks for and nothing more. If you notice something else worth doing, tell the user at the end.
-5. If the plan turns out to be wrong, update it and tell the user what changed. If the spec is wrong, stop and follow "Changing the spec" in `.foundry/workflow/2-plan.md`.
-6. Run the full test suite and the project's linters. If anything fails, follow "When a check fails" until they pass.
-7. Tell the user what you built, the test results, and anything you left unfinished.
+## Review and repair
 
-## When a check fails
+Independent verification is part of the approved build. The standalone verify command is also available for a developer-initiated review.
 
-This covers tests, linters and manual checks.
+1. Start an independent agent in a fresh context. Give it the workspace, the spec path, the review number (starting at 1), and `.foundry/workflow/4-verify.md`. The reviewer reads the plan for skills and baseline evidence. Keep builder verdicts out of the handoff.
+2. If delegation is unavailable, pause and give the developer the feature path, review number, and the standalone verify command for a fresh session. Resume after that session produces a report for the current implementation. An existing report covers only the candidate it describes.
+3. For an in-scope actionable finding, add a repair task to the plan, fix it test-first where applicable, and get a fresh review. Preserve the round and repair outcome in the plan before the report is replaced. A baseline failure or unavailable check needs a clear disposition. Never mark an unchecked criterion as passed.
+4. Count the initial review and follow-ups together, including standalone reviews in the same build. Stop after a clean review, when no actionable fix remains, or after review three. Report any outstanding issues at that point.
 
-1. Read the whole error and work out the cause before changing anything.
-2. Fix the cause, then run the failing check again.
-3. When it passes, run the related tests again in case the fix broke something else.
-4. Repeat until everything passes, then carry on.
+## Handoff
 
-Never get a check to pass by deleting, skipping or weakening it, or by writing code that only satisfies the test's own values. If the test itself is wrong, correct it to match the spec and tell the user.
-
-If the same check still fails after three different fixes, stop. Tell the user what fails, what you tried and what you think the cause is, and leave the task unticked.
-
-Failures you found in step 2, before you changed anything, don't count. Leave them alone unless the plan covers them, and don't add to them.
-
-## Commits
-
-Don't commit or push unless the user or the project's instructions say to.
+Lead with failures and unchecked items, then summarize the result and evidence. Suggest logical commits with the spec folder included. Commit only after the developer authorizes it.

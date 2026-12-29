@@ -1,26 +1,37 @@
 # Plan: feature name
 
 Status: draft
+Approval date:
 Spec: [spec.md](spec.md)
 
 ## Approach
 
-How it will work, which parts of the code change, and why this approach.
+Which parts of the project change and why.
+
+## Skills and conventions
+
+- Project instructions and applicable installed skill paths.
 
 ## Tasks
 
 - [ ] **T1:** What to do (AC1)
-- [ ] **T2:** What to do (AC1, AC2)
+- [ ] **T2:** What to do (AC2)
 
 ## Checks
 
-Test command:
-
-| Criterion | How it will be checked |
+| Criterion or preserved behavior | Command or manual steps |
 | --- | --- |
 | AC1 | |
 | AC2 | |
 
+## Baseline
+
+Commands, results, and any existing failures or setup limitations.
+
 ## Risks
 
 -
+
+## Review and repairs
+
+Record rounds, findings addressed, and outstanding items.
