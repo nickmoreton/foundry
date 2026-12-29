@@ -1,10 +1,12 @@
 import contextlib
 import io
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import install
@@ -32,8 +34,11 @@ class InstallTests(unittest.TestCase):
 
     def test_installs_every_file_and_can_be_repeated(self):
         self.assertEqual(self.install()[0], 0)
-        for path in install.files_to_install(install.SKILL_FOLDERS):
+        files = install.files_to_install(install.SKILL_FOLDERS)
+        for path in files:
             self.assertTrue((self.project / path).is_file(), path)
+        manifest = self.project / install.MANIFEST
+        self.assertEqual(json.loads(manifest.read_text()), sorted(p.as_posix() for p in files))
         section = (install.ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8")
         self.assertEqual((self.project / "AGENTS.md").read_text(encoding="utf-8"), section)
         self.assertEqual((self.project / ".gitignore").read_bytes(), b"/specs/\n")
@@ -106,6 +111,106 @@ class InstallTests(unittest.TestCase):
         self.git("commit", "-m", "Older version")
         self.assertEqual(self.install()[0], 0)
         self.assertNotEqual(self.step.read_text(), "older version")
+
+    def test_update_removes_obsolete_installed_files(self):
+        skill = install.ROOT / "adapters/skills/foundry-spec/SKILL.md"
+        obsolete = {
+            Path(".foundry/workflow/9-old.md"): install.ROOT / "workflow/1-spec.md",
+            Path(".foundry/templates/old.md"): install.ROOT / "templates/spec.md",
+            Path(".claude/skills/foundry-old/SKILL.md"): skill,
+            Path(".agents/skills/foundry-old/SKILL.md"): skill,
+            Path(".agents/skills/foundry-old/agents/openai.yaml"): install.ROOT
+            / "adapters/codex-openai.yaml",
+        }
+        current = install.files_to_install(install.SKILL_FOLDERS)
+        with patch.object(install, "files_to_install", return_value=current | obsolete):
+            code, output = self.install()
+            self.assertEqual(code, 0, output)
+
+        local_file = self.project / ".agents/skills/foundry-old/notes.md"
+        local_file.write_text("project notes")
+        self.git("init")
+        self.git("add", ".")
+        self.git("commit", "-m", "Install previous Foundry")
+        edited = self.project / ".foundry/workflow/9-old.md"
+        edited.write_text("local edit")
+        manifest = self.project / install.MANIFEST
+        previous = manifest.read_bytes()
+
+        code, output = self.install()
+        self.assertEqual(code, 1, output)
+        self.assertIn(".foundry/workflow/9-old.md", output)
+        self.assertEqual(edited.read_text(), "local edit")
+        self.assertEqual(manifest.read_bytes(), previous)
+        self.assertTrue(all((self.project / p).is_file() for p in obsolete))
+
+        code, output = self.install("--force")
+        self.assertEqual(code, 0, output)
+        for path in obsolete:
+            self.assertFalse((self.project / path).exists(), path)
+        self.assertEqual(local_file.read_text(), "project notes")
+        self.assertEqual(json.loads(manifest.read_text()), sorted(p.as_posix() for p in current))
+
+    def test_update_renames_clean_installed_file_without_force(self):
+        self.assertEqual(self.install()[0], 0)
+        self.git("init")
+        self.git("add", ".")
+        self.git("commit", "-m", "Install Foundry")
+        files = install.files_to_install(install.SKILL_FOLDERS)
+        missing_template = self.project / ".foundry/templates/spec.md"
+        missing_template.unlink()
+        del files[missing_template.relative_to(self.project)]
+        old_path = self.step.relative_to(self.project)
+        new_path = old_path.with_name("1-SPEC.md")
+        files[new_path] = files.pop(old_path)
+        with patch.object(install, "files_to_install", return_value=files):
+            code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assertNotIn(old_path.name, {path.name for path in self.step.parent.iterdir()})
+        self.assertTrue((self.project / new_path).is_file())
+        self.assertIn("removed .foundry/workflow/1-spec.md", output)
+
+    def test_update_without_manifest_preserves_unknown_files(self):
+        self.assertEqual(self.install("--agent", "claude")[0], 0)
+        manifest = self.project / install.MANIFEST
+        manifest.unlink()
+        unknown = self.project / ".foundry/workflow/9-old.md"
+        unknown.write_text("project instructions")
+        for _ in range(2):
+            code, output = self.install("--force")
+            self.assertEqual(code, 0, output)
+            self.assertEqual(unknown.read_text(), "project instructions")
+            self.assertEqual(
+                json.loads(manifest.read_text()),
+                sorted(p.as_posix() for p in install.files_to_install(["claude"])),
+            )
+
+    def test_manifest_cannot_remove_paths_outside_install_scope(self):
+        self.assertEqual(self.install()[0], 0)
+        manifest = self.project / install.MANIFEST
+        for entry in ("AGENTS.md", ".foundry/workflow/../../AGENTS.md"):
+            with self.subTest(entry=entry):
+                manifest.write_text(json.dumps([entry]))
+                code, output = self.install("--force")
+                self.assertEqual(code, 1, output)
+                self.assertIn("invalid installed path", output)
+                self.assertTrue((self.project / "AGENTS.md").is_file())
+
+    def test_manifest_cannot_remove_files_through_symlinked_directories(self):
+        self.assertEqual(self.install()[0], 0)
+        manifest = self.project / install.MANIFEST
+        entry = ".agents/skills/foundry-old/SKILL.md"
+        local_skill = self.project / "local-skill"
+        local_skill.mkdir()
+        target = local_skill / "SKILL.md"
+        target.write_text("project skill")
+        (self.project / entry).parent.symlink_to(local_skill, target_is_directory=True)
+        manifest.write_text(json.dumps([entry]))
+
+        code, output = self.install("--force")
+        self.assertEqual(code, 1, output)
+        self.assertIn("traverses a symbolic link", output)
+        self.assertEqual(target.read_text(), "project skill")
 
     def test_installs_one_agent_and_adds_the_other_later(self):
         claude = self.project / ".claude/skills/foundry-spec/SKILL.md"
