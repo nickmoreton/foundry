@@ -25,7 +25,7 @@ It adds:
 - `.foundry/`: the workflow, templates and version number
 - `.claude/skills/foundry-*`: the Claude Code commands
 - `.agents/skills/foundry-*`: the Codex skills
-- `AGENTS.md`: a section for other agents. If the project already has this file, the script prints the section for you to add.
+- `AGENTS.md`: a section for other agents. The installer appends the section to existing project rules and skips it if the section is already present.
 
 If Git hides the installed Claude skills, check the rule with `git check-ignore -v -- .claude/skills/foundry-build/SKILL.md`. To include the installed skill files despite that rule, inspect them and explicitly stage just those directories with `git add -f -- .claude/skills/foundry-*`.
 
@@ -46,15 +46,27 @@ Skip the workflow for small fixes, where writing a spec would take longer than t
 
 ## Change it
 
+Use the [contributing workflow](AGENTS.md#contributing-workflow) to submit Foundry changes for review.
+
 - `workflow/` holds the instructions for each step. Change how a step works here.
 - `templates/` holds the layouts for the spec, plan and verification report.
 - `adapters/` tells each agent where to find the workflow. Claude Code and Codex share the files in `adapters/skills/`. Keep instructions about the steps out of here.
 - `scripts/install.py` copies everything into a project.
 
-After a change, run the tests and install it again in each project:
+Use [uv](https://docs.astral.sh/uv/getting-started/installation/) to manage the development environment. Run `uv sync --locked` from this folder to set up `.venv` with Python 3.11.
+
+Run Ruff and the unit tests from this folder before reinstalling Foundry in a project.
 
 ```sh
-python3 -m unittest discover tests
+uv run --locked ruff check .
+uv run --locked python -m unittest discover tests
+```
+
+To run Ruff on staged Python files before each commit, opt in to the Git hook from this folder.
+
+```sh
+uv tool install prek
+prek install
 ```
 
 The approval steps are instructions, and nothing yet stops an agent from ignoring them.

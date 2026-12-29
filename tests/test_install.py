@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-import install  # noqa: E402
+import install
 
 
 class InstallTests(unittest.TestCase):
@@ -34,16 +34,40 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(self.install()[0], 0)
         for path in install.files_to_install(install.SKILL_FOLDERS):
             self.assertTrue((self.project / path).is_file(), path)
-        self.assertTrue((self.project / "AGENTS.md").is_file())
+        section = (install.ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8")
+        self.assertEqual((self.project / "AGENTS.md").read_text(encoding="utf-8"), section)
         code, output = self.install()
         self.assertEqual(code, 0)
         self.assertNotIn("wrote", output)
 
-    def test_keeps_an_existing_agents_file(self):
-        (self.project / "AGENTS.md").write_text("Our rules\n")
-        _, output = self.install()
-        self.assertEqual((self.project / "AGENTS.md").read_text(), "Our rules\n")
-        self.assertIn("## Foundry workflow", output)
+    def test_appends_to_existing_agents_file_with_uncommitted_edits(self):
+        agents_file = self.project / "AGENTS.md"
+        agents_file.write_bytes(b"# Our rules\r\n")
+        self.git("init")
+        self.git("add", "AGENTS.md")
+        self.git("commit", "-m", "Add project rules")
+        existing = b"# Our rules\r\n\r\nSee `.foundry/workflow/` for context."
+        agents_file.write_bytes(existing)
+
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assertIn("appended Foundry section to AGENTS.md", output)
+        section = (install.ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8")
+        expected = existing + b"\r\n\r\n" + section.replace("\n", "\r\n").encode("utf-8")
+        self.assertEqual(agents_file.read_bytes(), expected)
+
+        code, output = self.install()
+        self.assertEqual(code, 0, output)
+        self.assertEqual(agents_file.read_bytes(), expected)
+
+    def test_reports_when_agents_file_cannot_be_updated(self):
+        agents_file = self.project / "AGENTS.md"
+        agents_file.mkdir()
+
+        code, output = self.install()
+        self.assertEqual(code, 1)
+        self.assertIn(f"Could not install the Foundry section in {agents_file.resolve()}", output)
+        self.assertNotIn("is installed", output)
 
     def test_refuses_to_overwrite_uncommitted_edits(self):
         self.install()

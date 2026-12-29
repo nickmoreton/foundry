@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Install or update the Foundry workflow in a project.
 
 Usage: python3 scripts/install.py /path/to/project [--agent claude|codex] [--force]
@@ -46,12 +45,40 @@ def is_committed(project, path):
     tracked = subprocess.run(
         ["git", "-C", project, "ls-files", "--error-unmatch", "--", path],
         capture_output=True,
+        check=False,
     )
     unchanged = subprocess.run(
         ["git", "-C", project, "diff", "--quiet", "HEAD", "--", path],
         capture_output=True,
+        check=False,
     )
     return tracked.returncode == 0 and unchanged.returncode == 0
+
+
+def install_agents_section(project):
+    """Add the Foundry section while preserving the project's existing rules."""
+    section = (ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8").encode("utf-8")
+    target = project / "AGENTS.md"
+    try:
+        existing = target.read_bytes()
+    except FileNotFoundError:
+        with target.open("xb") as stream:
+            stream.write(section)
+        print("wrote AGENTS.md")
+        return
+
+    if any(line.rstrip() == b"## Foundry workflow" for line in existing.splitlines()):
+        return
+
+    first_line = existing.partition(b"\n")[0]
+    newline = b"\r\n" if first_line.endswith(b"\r") else b"\n"
+    separator = b""
+    if existing and not existing.endswith(newline * 2):
+        separator = newline if existing.endswith(newline) else newline * 2
+
+    with target.open("ab") as stream:
+        stream.write(separator + section.replace(b"\n", newline))
+    print("appended Foundry section to AGENTS.md")
 
 
 def main(argv=None):
@@ -98,17 +125,17 @@ def main(argv=None):
         target.write_bytes(source.read_bytes())
         print(f"wrote {path.as_posix()}")
 
+    try:
+        install_agents_section(project)
+    except OSError as error:
+        print(
+            f"Could not install the Foundry section in {project / 'AGENTS.md'} ({error})",
+            file=sys.stderr,
+        )
+        return 1
+
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     print(f"Foundry {version} is installed in {project} for {' and '.join(agents)}")
-
-    section = (ROOT / "adapters/AGENTS.md").read_text(encoding="utf-8")
-    agents_file = project / "AGENTS.md"
-    if not agents_file.exists():
-        agents_file.write_text(section, encoding="utf-8")
-        print("wrote AGENTS.md")
-    elif ".foundry/workflow/" not in agents_file.read_text(encoding="utf-8"):
-        print("\nAGENTS.md already exists. Add this section to it:\n")
-        print(section)
     return 0
 
 
