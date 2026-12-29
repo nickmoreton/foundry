@@ -62,4 +62,11 @@ uv run --locked ruff check .
 uv run --locked python -m unittest discover tests
 ```
 
+To run Ruff on staged Python files before each commit, opt in to the Git hook from this folder.
+
+```sh
+uv tool install prek
+prek install
+```
+
 The approval steps are instructions, and nothing yet stops an agent from ignoring them.

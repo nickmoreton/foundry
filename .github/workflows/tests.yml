@@ -24,3 +24,5 @@ jobs:
           require-checksums: true
       - name: Run tests
         run: uv run --locked python -m unittest discover tests
+      - name: Lint with Ruff
+        run: uv run --locked ruff check .
