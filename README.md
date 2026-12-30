@@ -64,8 +64,6 @@ Use the [contributing workflow](AGENTS.md#contributing-workflow) to submit Found
 - `adapters/` tells each agent where to find the workflow. Claude Code and Codex share the files in `adapters/skills/`. Keep instructions about the steps out of here.
 - `scripts/install.py` copies everything into a project.
 
-Projects can install optional team skills using their agent's conventions. For example, the [CMS editor workflow skill](team-skills/cms-editor-workflow/SKILL.md) describes create, preview, and publish checks for editor-facing changes.
-
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/) to manage the development environment. Run `uv sync --locked` from this folder to set up `.venv` with Python 3.11.
 
 Run Ruff and the unit tests from this folder before reinstalling Foundry in a project.
