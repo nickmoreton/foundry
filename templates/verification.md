@@ -2,7 +2,7 @@
 
 Date:
 Review number:
-Candidate (HEAD and working-tree state, if available):
+Candidate:
 
 ## Acceptance criteria
 

@@ -33,7 +33,7 @@ Independent verification is part of the approved build. Track delegated and stan
 
 1. Read the table and `verification.md` before continuing review or repair work. If an older plan has no table, add one from the template, transfer any recorded rounds and approvals, and keep the original notes.
 2. Log any newer report under its recorded round and candidate, even if the candidate has changed. Count each completed round once. If the records disagree or the next round is unclear, ask the developer before proceeding.
-3. Use a report's results for the current candidate only if the report covers it. End the review loop if a current report has no actionable findings. Record a disposition for each baseline failure or unavailable check. Never mark an unchecked criterion as passed.
+3. Run the candidate command from the verify step and compare its output with the report's **Candidate**. Use the report for the current candidate only when the values match exactly. End the review loop if that report has no actionable findings. Record a disposition for each baseline failure or unavailable check. Never mark an unchecked criterion as passed.
 4. Resume an existing pending round. Otherwise, choose the round after the last completed one, or round 1 for the first review.
 
 ### Check the review limit
@@ -48,8 +48,8 @@ Independent verification is part of the approved build. Track delegated and stan
 
 ### Request an independent review
 
-1. Record the candidate using the guidance in `.foundry/workflow/4-verify.md`.
-2. Start an independent agent in a fresh context. Give it the workspace, spec path, pending round number, and the verify step. The reviewer reads the plan for skills and baseline evidence. Keep builder verdicts out of the handoff.
+1. Run the candidate command in `.foundry/workflow/4-verify.md` and copy its output into the pending row.
+2. Start an independent agent in a fresh context. Give it the workspace, spec path, pending round number, and the verify step. The reviewer reads the pending candidate, skills, and baseline evidence from the plan. Keep builder verdicts out of the handoff.
 
 ### If delegation is unavailable
 
@@ -71,6 +71,6 @@ Lead with failures and unchecked items, then summarise the result and evidence. 
 
 ### Publish
 
-1. Use the project's tooling and conventions to commit, push the feature branch, and open a pull request against the target branch.
+1. Re-run the candidate command after authorisation and before committing. If it differs from the reviewed candidate, return to **Review and repair**. Otherwise, use the project's tooling and conventions to commit, push the feature branch, and open a pull request against the target branch.
 2. Summarise changes, checks, and disclosed limitations in the pull request body. Include the approved `spec.md`, approved `plan.md`, and latest independent `verification.md` for the current candidate under separate Markdown headings. Point links between those documents to the corresponding sections in the body.
 3. Share the pull request link and stop for review. If publication is blocked, report which steps succeeded, what remains, and the prepared pull request title and body.

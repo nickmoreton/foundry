@@ -7,13 +7,13 @@ Output: `specs/<feature-id>-<feature-name>/spec.md`, approved by the developer.
 2. Ask about decisions that would change what gets built and that the project cannot answer. Suggest a default where useful.
 3. Choose the feature folder and set up the feature branch using the guidance below. Create the folder if needed and fill in `.foundry/templates/spec.md`.
 4. Describe observable outcomes and behaviour that must still work. Leave implementation choices for the plan unless the developer requires them. Give each acceptance criterion a stable ID such as `AC1` and make it testable. Record assumptions and anything out of scope.
-5. Present the criteria, existing behaviour to preserve, assumptions, and open questions. Only after explicit approval, set the spec status to `approved` and record the date. Stop at spec approval. Planning and coding are separate steps.
+5. Present the criteria, existing behaviour to preserve, assumptions, and open questions. Only after explicit approval, set the spec status to `approved` and record the date as `YYYY-MM-DD`. Stop at spec approval. Planning and coding are separate steps.
 
 ## Feature folder
 
 Reuse the existing folder when resuming a feature, including folders with a numbered prefix. For a new feature, generate a random 16-character lowercase hexadecimal ID and append a short lowercase, hyphenated feature name, such as `specs/a4f8c2e95b71d603-export-donors/`. If the ID already appears in a local spec folder or the feature branch name derived from it is already taken, generate another ID.
 
-For plan, build, and verify, accept the spec path, folder path, folder name, or leading ID, including legacy numbers such as `001`. Use the only feature folder if no identifier was given. Ask which feature to use if the selection is missing or ambiguous.
+For plan, build, and verify, accept the spec path, folder path, folder name, or full ID, including legacy numbers such as `001`. Try exact matches first. A shorter ID prefix such as `a4f8` works if it matches exactly one feature. Use the only feature folder if no identifier was given. Ask which feature to use if the selection is missing or ambiguous.
 
 ## Feature branch
 

@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = Path(".foundry/manifest.json")
 VERSION_PATH = Path(".foundry/VERSION")
 APPROVAL_CHECK_PATH = Path(".foundry/check_approvals.py")
+CANDIDATE_PATH = Path(".foundry/candidate.py")
 # The paths and contents shipped by the pre-manifest Foundry snapshots.
 LEGACY_INSTALLS = ROOT / "scripts/legacy-installs.json"
 AGENTS_SECTION_START = b"<!-- Foundry workflow start -->"
@@ -43,6 +44,7 @@ def files_to_install(agents):
     files = {
         VERSION_PATH: f"{version}\n".encode(),
         APPROVAL_CHECK_PATH: (ROOT / "scripts/check_approvals.py").read_bytes(),
+        CANDIDATE_PATH: (ROOT / "scripts/candidate.py").read_bytes(),
     }
     for folder in ("workflow", "templates"):
         for source in sorted((ROOT / folder).glob("*.md")):
@@ -64,7 +66,7 @@ def is_managed_path(path):
     parts = path.parts
     if ".." in parts:
         return False
-    if path in {VERSION_PATH, APPROVAL_CHECK_PATH}:
+    if path in {VERSION_PATH, APPROVAL_CHECK_PATH, CANDIDATE_PATH}:
         return True
     if parts[:2] in {(".foundry", "workflow"), (".foundry", "templates")}:
         return len(parts) == 3 and path.name.endswith(".md")
